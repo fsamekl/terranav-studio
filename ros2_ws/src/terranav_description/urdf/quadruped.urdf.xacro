@@ -1,0 +1,258 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="terranav_quadruped">
+  <material name="shell_light"><color rgba="0.77 0.80 0.84 1"/></material>
+  <material name="shell_mid"><color rgba="0.56 0.61 0.66 1"/></material>
+  <material name="chassis_dark"><color rgba="0.12 0.14 0.17 1"/></material>
+  <material name="joint_ring"><color rgba="0.22 0.26 0.31 1"/></material>
+  <material name="lidar_body"><color rgba="0.08 0.10 0.12 1"/></material>
+  <material name="lidar_accent"><color rgba="0.88 0.42 0.12 1"/></material>
+  <material name="foot_pad"><color rgba="0.05 0.055 0.06 1"/></material>
+
+  <link name="base_link">
+    <inertial>
+      <mass value="8.0"/>
+      <origin xyz="0 0 0"/>
+      <inertia ixx="0.075" ixy="0" ixz="0" iyy="0.145" iyz="0" izz="0.185"/>
+    </inertial>
+
+    <!-- 紧凑流线机身：窄腰身 + 上拱背甲 + 前倾鼻锥 + 尾椎收口 -->
+    <visual>
+      <origin xyz="0.01 0 0.005"/>
+      <geometry><box size="0.48 0.17 0.085"/></geometry>
+      <material name="chassis_dark"/>
+    </visual>
+    <visual>
+      <origin xyz="0.01 0 0.048"/>
+      <geometry><box size="0.44 0.155 0.028"/></geometry>
+      <material name="shell_light"/>
+    </visual>
+    <visual>
+      <origin xyz="0.255 0 0.014" rpy="0 0.28 0"/>
+      <geometry><box size="0.075 0.125 0.062"/></geometry>
+      <material name="shell_light"/>
+    </visual>
+    <visual>
+      <origin xyz="0.292 0 0.016"/>
+      <geometry><box size="0.016 0.078 0.028"/></geometry>
+      <material name="chassis_dark"/>
+    </visual>
+    <visual>
+      <origin xyz="-0.235 0 0.010" rpy="0 -0.24 0"/>
+      <geometry><box size="0.068 0.12 0.058"/></geometry>
+      <material name="shell_mid"/>
+    </visual>
+    <visual>
+      <origin xyz="0.01 0 -0.042"/>
+      <geometry><box size="0.42 0.135 0.014"/></geometry>
+      <material name="chassis_dark"/>
+    </visual>
+
+    <collision>
+      <origin xyz="0 0 0"/>
+      <geometry><box size="0.62 0.34 0.16"/></geometry>
+    </collision>
+  </link>
+
+  <!-- 雷达（保持原有 link 名称、挂载位置与传感器配置不变） -->
+  <link name="lidar_link">
+    <inertial>
+      <mass value="0.01"/>
+      <inertia ixx="0.00001" ixy="0" ixz="0" iyy="0.00001" iyz="0" izz="0.00001"/>
+    </inertial>
+    <visual>
+      <origin xyz="0 0 -0.012"/>
+      <geometry><cylinder radius="0.018" length="0.024"/></geometry>
+      <material name="joint_ring"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.008"/>
+      <geometry><cylinder radius="0.038" length="0.036"/></geometry>
+      <material name="lidar_body"/>
+    </visual>
+    <visual>
+      <origin xyz="0 0 0.012"/>
+      <geometry><cylinder radius="0.0395" length="0.008"/></geometry>
+      <material name="lidar_accent"/>
+    </visual>
+  </link>
+  <joint name="lidar_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+    <origin xyz="0.04 0 0.115"/>
+  </joint>
+
+  <!-- IMU（保持原有 link 名称、挂载位置与传感器配置不变） -->
+  <link name="imu_link">
+    <inertial>
+      <mass value="0.005"/>
+      <inertia ixx="0.000001" ixy="0" ixz="0" iyy="0.000001" iyz="0" izz="0.000001"/>
+    </inertial>
+  </link>
+  <joint name="imu_mount_joint" type="fixed">
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+    <origin xyz="0 0 0.085"/>
+  </joint>
+
+  <xacro:macro name="cyl_inertia" params="m l r">
+    <inertial>
+      <mass value="${m}"/>
+      <inertia ixx="${m*(3*r*r+l*l)/12}" ixy="0" ixz="0"
+               iyy="${m*(3*r*r+l*l)/12}" iyz="0" izz="${m*r*r/2}"/>
+    </inertial>
+  </xacro:macro>
+
+  <xacro:macro name="leg" params="prefix x y">
+    <!-- 侧摆关节仓（紧凑横向电机鼓） -->
+    <link name="${prefix}_abad_link">
+      <xacro:cyl_inertia m="0.35" l="0.10" r="0.055"/>
+      <visual>
+        <origin xyz="0 0 -0.045" rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="0.038" length="0.072"/></geometry>
+        <material name="joint_ring"/>
+      </visual>
+      <visual>
+        <origin xyz="0 0 -0.045" rpy="1.5708 0 0"/>
+        <geometry><cylinder radius="0.026" length="0.082"/></geometry>
+        <material name="shell_light"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 -0.045"/>
+        <geometry><cylinder radius="0.055" length="0.10"/></geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_abad_joint" type="revolute">
+      <parent link="base_link"/>
+      <child link="${prefix}_abad_link"/>
+      <origin xyz="${x} ${y} -0.035"/>
+      <axis xyz="1 0 0"/>
+      <limit lower="-0.75" upper="0.75" effort="35" velocity="8"/>
+      <dynamics damping="0.8" friction="0.05"/>
+    </joint>
+
+    <!-- 大腿（窄截面轻量化臂架 + 前倾角度） -->
+    <link name="${prefix}_upper_link">
+      <xacro:cyl_inertia m="0.65" l="0.22" r="0.035"/>
+      <visual>
+        <origin xyz="0 0 -0.012" rpy="0 1.5708 0"/>
+        <geometry><cylinder radius="0.030" length="0.044"/></geometry>
+        <material name="joint_ring"/>
+      </visual>
+      <visual>
+        <origin xyz="0.015 0 -0.11" rpy="0 -0.14 0"/>
+        <geometry><box size="0.030 0.022 0.212"/></geometry>
+        <material name="shell_light"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 -0.11"/>
+        <geometry><cylinder radius="0.035" length="0.22"/></geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_hip_joint" type="revolute">
+      <parent link="${prefix}_abad_link"/>
+      <child link="${prefix}_upper_link"/>
+      <origin xyz="0 0 -0.09"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-1.2" upper="1.2" effort="35" velocity="8"/>
+      <dynamics damping="0.8" friction="0.05"/>
+    </joint>
+
+    <!-- 小腿（膝盖轴套 + 纤细后掠小腿管） -->
+    <link name="${prefix}_lower_link">
+      <xacro:cyl_inertia m="0.45" l="0.22" r="0.027"/>
+      <visual>
+        <origin xyz="0 0 -0.008" rpy="0 1.5708 0"/>
+        <geometry><cylinder radius="0.024" length="0.036"/></geometry>
+        <material name="joint_ring"/>
+      </visual>
+      <visual>
+        <origin xyz="-0.016 0 -0.112" rpy="0 0.15 0"/>
+        <geometry><cylinder radius="0.014" length="0.214"/></geometry>
+        <material name="chassis_dark"/>
+      </visual>
+      <collision>
+        <origin xyz="0 0 -0.11"/>
+        <geometry><cylinder radius="0.027" length="0.22"/></geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_knee_joint" type="revolute">
+      <parent link="${prefix}_upper_link"/>
+      <child link="${prefix}_lower_link"/>
+      <origin xyz="0 0 -0.22"/>
+      <axis xyz="0 1 0"/>
+      <limit lower="-2.4" upper="0.15" effort="45" velocity="10"/>
+      <dynamics damping="0.8" friction="0.05"/>
+    </joint>
+
+    <!-- 足端（紧凑球头） -->
+    <link name="${prefix}_foot_link">
+      <inertial>
+        <mass value="0.12"/>
+        <inertia ixx="0.00008" ixy="0" ixz="0" iyy="0.00008" iyz="0" izz="0.00008"/>
+      </inertial>
+      <visual>
+        <geometry><sphere radius="0.028"/></geometry>
+        <material name="foot_pad"/>
+      </visual>
+      <collision>
+        <geometry><sphere radius="0.045"/></geometry>
+      </collision>
+    </link>
+    <joint name="${prefix}_foot_fixed_joint" type="fixed">
+      <parent link="${prefix}_lower_link"/>
+      <child link="${prefix}_foot_link"/>
+      <origin xyz="0 0 -0.22"/>
+    </joint>
+  </xacro:macro>
+
+  <xacro:leg prefix="front_left" x="0.23" y="0.16"/>
+  <xacro:leg prefix="front_right" x="0.23" y="-0.16"/>
+  <xacro:leg prefix="rear_left" x="-0.23" y="0.16"/>
+  <xacro:leg prefix="rear_right" x="-0.23" y="-0.16"/>
+
+  <!-- Gazebo GPU 3D LiDAR -->
+  <gazebo reference="lidar_link">
+    <sensor name="terranav_gpu_lidar" type="gpu_lidar">
+      <pose>0 0 0 0 0 0</pose>
+      <topic>/terranav/lidar/points</topic>
+      <update_rate>10</update_rate>
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+
+      <lidar>
+        <scan>
+          <horizontal>
+            <samples>720</samples>
+            <resolution>1</resolution>
+            <min_angle>-3.1415926</min_angle>
+            <max_angle>3.1415926</max_angle>
+          </horizontal>
+
+          <vertical>
+            <samples>16</samples>
+            <resolution>1</resolution>
+            <min_angle>-0.261799</min_angle>
+            <max_angle>0.261799</max_angle>
+          </vertical>
+        </scan>
+
+        <range>
+          <min>0.1</min>
+          <max>30.0</max>
+          <resolution>0.01</resolution>
+        </range>
+      </lidar>
+    </sensor>
+  </gazebo>
+
+  <!-- Gazebo IMU -->
+  <gazebo reference="imu_link">
+    <sensor name="terranav_imu" type="imu">
+      <pose>0 0 0 0 0 0</pose>
+      <topic>/terranav/imu</topic>
+      <update_rate>200</update_rate>
+      <always_on>true</always_on>
+      <visualize>false</visualize>
+    </sensor>
+  </gazebo>
+</robot>
