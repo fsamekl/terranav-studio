@@ -1,0 +1,8 @@
+{
+  "name": "TerraNav Studio",
+  "slug": "terranav-studio",
+  "version": "0.1.0-dev",
+  "milestone": "M0 Foundation",
+  "generated_files": 42,
+  "note": "UI terrain is synthetic preview; ROS and robot runtime are not connected."
+}

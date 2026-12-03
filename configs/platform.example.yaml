@@ -1,0 +1,47 @@
+platform:
+  name: terranav-dev
+  ros_distro: humble
+  simulator: gazebo_fortress
+  use_sim_time: true
+
+frames:
+  map: map
+  odom: odom
+  base: base_link
+  lidar: lidar_link
+  imu: imu_link
+
+sensors:
+  lidar:
+    enabled: true
+    topic: /points
+    message_type: sensor_msgs/msg/PointCloud2
+    expected_rate_hz: 10.0
+  imu:
+    enabled: true
+    topic: /imu/data
+    message_type: sensor_msgs/msg/Imu
+    expected_rate_hz: 200.0
+
+mapping:
+  backend: fast_lio2
+  pointcloud_topic: /points
+  imu_topic: /imu/data
+  map_frame: map
+
+terrain:
+  resolution_m: 0.10
+  local_map_size_m: 20.0
+  unknown_cell_policy: penalize
+  max_slope_deg: 25.0  # Must be calibrated for the robot; placeholder only.
+  max_step_height_m: 0.15  # Must be calibrated for the robot; placeholder only.
+
+planning:
+  global_planner: surface_astar
+  connectivity: 8
+  weights:
+    slope: 2.0
+    roughness: 1.5
+    step_height: 3.0
+    uncertainty: 1.0
+    clearance_risk: 2.0

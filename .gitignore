@@ -1,0 +1,54 @@
+# ROS 2 / colcon
+build/
+install/
+log/
+.colcon/
+*.db3
+*.mcap
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+.env
+.env.*
+!.env.example
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+coverage/
+
+# IDE / OS
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# Robotics data: keep large/binary data out of Git
+*.bag
+*.pcd
+*.ply
+*.las
+*.laz
+*.tif
+*.tiff
+*.mcap
+*.onnx
+*.pt
+*.pth
+*.engine
+*.ckpt
+*.weights
+
+# Runtime outputs
+logs/
+run_artifacts/
+experiments/output/
+*.log
