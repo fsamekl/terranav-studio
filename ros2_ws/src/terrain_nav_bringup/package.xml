@@ -1,0 +1,12 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>terrain_nav_bringup</name><version>0.1.0</version>
+  <description>Gazebo Fortress and ROS bridge bringup for TerraNav Studio M1.</description>
+  <maintainer email="maintainers@example.com">TerraNav Studio maintainers</maintainer>
+  <license>MIT</license><buildtool_depend>ament_python</buildtool_depend>
+  <exec_depend>launch</exec_depend><exec_depend>launch_ros</exec_depend>
+  <exec_depend>terranav_description</exec_depend><exec_depend>terrain_nav_control</exec_depend>
+  <exec_depend>ros_gz_bridge</exec_depend><exec_depend>ros_gz_interfaces</exec_depend>
+  <exec_depend>rosbridge_server</exec_depend><exec_depend>robot_state_publisher</exec_depend>
+  <export><build_type>ament_python</build_type></export>
+</package>
