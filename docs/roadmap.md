@@ -1,64 +1,96 @@
 # Roadmap
 
-## M0 — Repository and UI foundation (current)
+## M0 — Repository and UI foundation
 
-- [x] Define the product boundary and 3D navigation semantics.
-- [x] Create repository skeleton, docs, GitHub templates, and CI.
-- [x] Build an interactive visual console preview with a procedural 3D terrain viewport.
-- [ ] Run environment preflight on the development PC.
-- [ ] Create the GitHub remote and push the initial commit.
+- [x] Define product boundary and surface-constrained 3D navigation semantics.
+- [x] Create repository skeleton, documentation, GitHub templates and CI.
+- [x] Build Vue + Three.js console foundation.
+- [x] Add the initial ROS-independent terrain grid.
+- [x] Establish Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress baseline.
 
-**Acceptance:** repository builds locally; UI starts; GitHub CI passes; platform assumptions are documented.
+**Acceptance:** repository, frontend and core foundation exist. Local CI and preflight are checked separately.
 
-## M1 — Simulator and robot sensor baseline
+## M1 — Simulator, high-level motion contract and live console
 
-- [ ] Select/create a simple quadruped robot model with a known URDF/Xacro and inertial properties.
-- [ ] Spawn robot in Gazebo Fortress.
-- [ ] Add 3D LiDAR and IMU plugins with correct frames and timestamps.
-- [ ] Publish `/tf`, `/tf_static`, `/imu/data`, `/points` (names configurable).
-- [ ] Record a reproducible rosbag2 dataset.
+### M1.1 Robot description
+- [x] Create a replaceable quadruped URDF/Xacro with sensor mounting frames.
+- [x] Spawn it in Gazebo Fortress.
+- [x] Keep joint topology for model geometry and TF; do not require active joint controllers for the navigation milestones.
 
-**Acceptance:** sensor rates and TF are validated; rosbag can be recorded and replayed; robot can move in simulation.
+**Observed on development PC:** the model and test world spawned successfully.
 
-## M2 — SLAM and elevation map
+### M1.2 Simulated sensors and ROS bridge
+- [x] Add Gazebo Fortress GPU LiDAR and IMU sensors.
+- [x] Bridge PointCloud2 and Imu to ROS 2.
+- [x] Validate LiDAR frame `lidar_link` and IMU frame `imu_link`.
+- [x] Validate fixed transforms from `base_link` to both sensor links.
+- [x] Verify measured rates: LiDAR approximately 10 Hz; IMU approximately 200 Hz.
+- [ ] Add repeatable rosbag2 record/replay acceptance.
 
-- [ ] Integrate FAST-LIO2 behind a mapping adapter.
-- [ ] Verify deskew, extrinsics, time synchronization, and map frame.
-- [ ] Generate a layered elevation map from point cloud + pose.
-- [ ] Visualize elevation, uncertainty, normals, and unknown cells in the console.
-- [ ] Save/load immutable map artifacts with metadata.
+**Observed on development PC:** PointCloud2 is 720 × 16 (11,520 points per message) with XYZ/intensity/ring fields. This Gazebo GPU LiDAR is not a Livox Mid-360 non-repetitive scan emulator.
 
-**Acceptance:** a repeatable simulation route produces a coherent point cloud and elevation map.
+### M1.3 Robot-neutral high-level motion interface
+- [x] Define `/terranav/cmd_vel` using `geometry_msgs/msg/Twist`.
+- [x] Define software E-stop, odometry and adapter-status topics.
+- [x] Add a kinematic-only Gazebo adapter with speed limits and command timeout.
+- [ ] Run and validate the SetEntityPose service bridge on the local machine.
+- [ ] Verify watchdog and software E-stop behaviour.
 
-## M3 — First terrain-aware 3D surface planner
+**Boundary:** TerraNav does not control joints or implement gait/balance. A future hardware adapter translates the internal contract to the chosen vendor SDK. The simulator adapter sets model pose and does not validate physical locomotion.
 
-- [ ] Define robot terrain capability profile (slope, step, roughness, clearance, width).
-- [ ] Implement traversability layers and hard feasibility constraints.
-- [ ] Implement A* over the elevation surface with XYZ waypoints.
-- [ ] Display route height profile, risk profile, and rejected areas.
-- [ ] Add a planner test suite with synthetic ramps, steps, gaps, and noisy maps.
+### M1.4 Runtime data and TF integration
+- [x] Add a combined simulation launch entry for Gazebo, sensor bridges, clock and motion adapter.
+- [x] Publish an adapter odometry estimate and `odom → base_link` TF.
+- [ ] Verify end-to-end TF tree and timestamps after combined launch.
+- [ ] Record and replay a short sensor/odometry rosbag.
 
-**Acceptance:** planner returns valid XYZ routes around unsafe terrain and rejects infeasible goals.
+### M1.5 Web console connection
+- [x] Add rosbridge WebSocket client to the Vue console.
+- [x] Decode PointCloud2 using field offsets, point step, row step and endianness.
+- [x] Render a bounded live sensor-local point cloud.
+- [x] Display IMU, odometry, connection and adapter telemetry.
+- [x] Add simulation-only high-level command controls.
+- [ ] Build/typecheck on the development PC and verify live visual output.
 
-## M4 — Local planner and locomotion adapter
+**M1 acceptance:** a single launch starts the simulator, bridges, odometry/motion shim and local rosbridge; the console displays live point cloud, IMU, odometry and connection state. Acceptance is not complete until the local end-to-end run succeeds.
 
-- [ ] Define a robot-neutral motion command contract.
-- [ ] Add quadruped simulator control adapter.
-- [ ] Track route and replan from updated terrain observations.
-- [ ] Add watchdog and software safety interlocks; verify hardware E-stop integration plan.
+## M2 — LiDAR-inertial SLAM and elevation map
 
-**Acceptance:** robot can execute a short safe route in simulation with closed-loop replanning.
+- Integrate FAST-LIO2 behind a mapping adapter; evaluate GLIM as an alternative.
+- Verify sensor extrinsics, clock alignment, deskew and map frame.
+- Generate layered elevation data from point cloud and pose.
+- Visualize elevation, surface normals, roughness, uncertainty and unknown cells.
+- Save/load map artifacts with metadata.
 
-## M5 — Data, experiments, and evaluation
+**Acceptance:** a repeatable route produces a coherent map-frame point cloud, trajectory and elevation map.
 
-- [ ] rosbag browser and replay controls.
-- [ ] Experiment definitions and repeatable parameter snapshots.
-- [ ] Metrics: route success, path length, planning latency, risk exposure, tracking error.
-- [ ] Export experiment reports and compare runs.
+## M3 — Terrain understanding and 3D surface planning
 
-## M6 — Volumetric 3D navigation and advanced capabilities
+- Define robot terrain capability profiles from verified specifications and tests.
+- Estimate slope, roughness, step geometry, clearance, gaps and confidence.
+- Apply hard feasibility constraints and risk-aware traversability costs.
+- Implement surface-constrained A* with XYZ + heading waypoints.
+- Add terrain behaviour annotations (normal walking, special vendor mode, reject/stop).
+- Test ramps, stairs, gaps, obstacles, unknown regions and noisy maps.
 
-- [ ] Evaluate voxel / TSDF / ESDF representations for multi-level and overhang environments.
-- [ ] Evaluate full 3D graph/search and body-envelope collision checking.
-- [ ] Add footstep optimization and richer local motion planning.
-- [ ] Add plugin SDK and remote fleet management only after core workflows stabilize.
+**Acceptance:** unsafe terrain is rejected; feasible goals receive XYZ routes and explicit behaviour annotations. A geometrically feasible route is not a proof of gait execution.
+
+## M4 — Closed-loop navigation and vendor SDK adapters
+
+- Track the global route with local obstacle updates and replanning.
+- Translate motion behaviours to vendor high-level SDK capabilities.
+- Add hardware adapter health, command lease, watchdog and E-stop integration.
+- Validate on the target robot under controlled safety procedures.
+
+## M5 — Data, experiments and evaluation
+
+- rosbag browser and replay controls.
+- Repeatable experiment definitions and configuration snapshots.
+- Metrics: route success, path length, planning latency, risk exposure, tracking error, stop/replan events.
+- Export reports and compare runs.
+
+## M6 — Volumetric 3D extension
+
+- Evaluate voxel / TSDF / ESDF representations for overhangs, tunnels and multi-level environments.
+- Add 3D body-envelope collision checking and volumetric path search where required.
+- Keep low-level gait and joint control outside TerraNav unless a later research objective explicitly requires it.

@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { onBeforeUnmount, onMounted, watch, ref } from 'vue'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
+
+const props = defineProps<{
+  points: Float32Array
+  frameId: string
+  connected: boolean
+}>()
 
 const host = ref<HTMLDivElement | null>(null)
 let renderer: THREE.WebGLRenderer | undefined
@@ -9,154 +15,136 @@ let scene: THREE.Scene | undefined
 let camera: THREE.PerspectiveCamera | undefined
 let controls: OrbitControls | undefined
 let resizeObserver: ResizeObserver | undefined
-let frame = 0
+let cloudGeometry: THREE.BufferGeometry | undefined
+let cloudPoints: THREE.Points | undefined
+let animationFrame = 0
 
-function heightAt(x: number, z: number): number {
-  return 0.38 * Math.sin(x * 0.48) * Math.cos(z * 0.36)
-    + 0.16 * Math.sin((x + z) * 0.82)
-    + 0.12 * Math.exp(-((x - 2.8) ** 2 + (z + 1.6) ** 2) / 5)
-}
-
-function createTerrain(): THREE.Mesh {
-  const width = 22
-  const depth = 18
-  const segmentsX = 100
-  const segmentsZ = 84
-  const geometry = new THREE.PlaneGeometry(width, depth, segmentsX, segmentsZ)
-  geometry.rotateX(-Math.PI / 2)
-  const positions = geometry.attributes.position as THREE.BufferAttribute
-  const colors: number[] = []
-  const low = new THREE.Color('#19394a')
-  const mid = new THREE.Color('#2b796d')
-  const high = new THREE.Color('#b7aa75')
-
-  for (let i = 0; i < positions.count; i += 1) {
-    const x = positions.getX(i)
-    const z = positions.getZ(i)
-    const y = heightAt(x, z)
-    positions.setY(i, y)
-    const t = THREE.MathUtils.clamp((y + 0.52) / 1.05, 0, 1)
-    const color = t < 0.58
-      ? low.clone().lerp(mid, t / 0.58)
-      : mid.clone().lerp(high, (t - 0.58) / 0.42)
-    colors.push(color.r, color.g, color.b)
-  }
-  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
-  geometry.computeVertexNormals()
-  const material = new THREE.MeshStandardMaterial({
-    vertexColors: true,
-    roughness: 0.94,
-    metalness: 0.02,
-    side: THREE.DoubleSide,
-  })
-  return new THREE.Mesh(geometry, material)
-}
-
-function createRobotMarker(): THREE.Group {
+function buildRobotReference(): THREE.Group {
   const robot = new THREE.Group()
   const body = new THREE.Mesh(
-    new THREE.BoxGeometry(0.9, 0.3, 0.56),
-    new THREE.MeshStandardMaterial({ color: '#d7e6ec', metalness: 0.55, roughness: 0.38 }),
+    new THREE.BoxGeometry(0.62, 0.16, 0.34),
+    new THREE.MeshStandardMaterial({ color: '#b9c7ce', metalness: 0.48, roughness: 0.4 }),
   )
-  body.position.y = 0.52
   robot.add(body)
   const top = new THREE.Mesh(
-    new THREE.BoxGeometry(0.28, 0.12, 0.24),
-    new THREE.MeshStandardMaterial({ color: '#f0a45e', emissive: '#4d2410', emissiveIntensity: 0.28 }),
+    new THREE.BoxGeometry(0.25, 0.045, 0.22),
+    new THREE.MeshStandardMaterial({ color: '#dd9a5c', emissive: '#4a2610', emissiveIntensity: 0.18 }),
   )
-  top.position.set(0.06, 0.75, 0)
+  top.position.set(0.04, 0.105, 0)
   robot.add(top)
-  const legMaterial = new THREE.MeshStandardMaterial({ color: '#91aab4', metalness: 0.5, roughness: 0.42 })
-  for (const x of [-0.32, 0.32]) {
-    for (const z of [-0.2, 0.2]) {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.42, 10), legMaterial)
-      leg.position.set(x, 0.25, z)
+  const legMaterial = new THREE.MeshStandardMaterial({ color: '#687d88', metalness: 0.35, roughness: 0.55 })
+  for (const x of [-0.23, 0.23]) {
+    for (const z of [-0.16, 0.16]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.021, 0.35, 10), legMaterial)
+      leg.position.set(x, -0.245, z)
       robot.add(leg)
+      const foot = new THREE.Mesh(
+        new THREE.SphereGeometry(0.045, 12, 8),
+        new THREE.MeshStandardMaterial({ color: '#303b42', roughness: 0.9 }),
+      )
+      foot.position.set(x, -0.44, z)
+      robot.add(foot)
     }
   }
-  const halo = new THREE.Mesh(
-    new THREE.TorusGeometry(0.72, 0.012, 8, 64),
-    new THREE.MeshBasicMaterial({ color: '#f4b36b', transparent: true, opacity: 0.85 }),
+  const lidar = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.039, 0.039, 0.035, 24),
+    new THREE.MeshStandardMaterial({ color: '#e3a16b', metalness: 0.4, roughness: 0.35 }),
   )
-  halo.rotation.x = Math.PI / 2
-  halo.position.y = 0.04
-  robot.add(halo)
-  robot.position.set(-2.4, heightAt(-2.4, 0.9), 0.9)
+  lidar.position.set(0.04, 0.13, 0)
+  robot.add(lidar)
   return robot
 }
 
-function render() {
+function updateCloud(points: Float32Array): void {
+  if (!cloudGeometry || !cloudPoints) return
+  if (points.length === 0) { cloudGeometry.setDrawRange(0, 0); return }
+  const positions = new Float32Array(points.length)
+  const colors = new Float32Array(points.length)
+  const low = new THREE.Color('#397f9b')
+  const mid = new THREE.Color('#5cc9b1')
+  const high = new THREE.Color('#efbd79')
+
+  for (let index = 0; index < points.length; index += 3) {
+    // ROS lidar_link (x forward, y left, z up) -> Three display (x, y up, z right).
+    const x = points[index] + 0.04
+    const y = points[index + 2] + 0.115
+    const z = -points[index + 1]
+    positions[index] = x
+    positions[index + 1] = y
+    positions[index + 2] = z
+    const t = THREE.MathUtils.clamp((y + 0.55) / 2.2, 0, 1)
+    const color = t < 0.55 ? low.clone().lerp(mid, t / 0.55) : mid.clone().lerp(high, (t - 0.55) / 0.45)
+    colors[index] = color.r
+    colors[index + 1] = color.g
+    colors[index + 2] = color.b
+  }
+
+  cloudGeometry.setAttribute('position', new THREE.BufferAttribute(positions, 3))
+  cloudGeometry.setAttribute('color', new THREE.BufferAttribute(colors, 3))
+  cloudGeometry.computeBoundingSphere()
+  cloudGeometry.setDrawRange(0, points.length / 3)
+}
+
+function render(): void {
   if (!renderer || !scene || !camera || !controls) return
   controls.update()
   renderer.render(scene, camera)
-  frame = requestAnimationFrame(render)
+  animationFrame = requestAnimationFrame(render)
 }
 
 onMounted(() => {
   if (!host.value) return
   scene = new THREE.Scene()
-  scene.background = new THREE.Color('#0b1420')
-  scene.fog = new THREE.Fog('#0b1420', 18, 46)
-  camera = new THREE.PerspectiveCamera(48, 1, 0.1, 120)
-  camera.position.set(13, 11, 15)
+  scene.background = new THREE.Color('#09131d')
+  scene.fog = new THREE.Fog('#09131d', 16, 48)
+  camera = new THREE.PerspectiveCamera(48, 1, 0.05, 100)
+  camera.position.set(7.5, 5.5, 8.5)
+
   renderer = new THREE.WebGLRenderer({ antialias: true, alpha: false })
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2))
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = THREE.ACESFilmicToneMapping
-  renderer.toneMappingExposure = 1.15
+  renderer.toneMappingExposure = 1.1
   host.value.appendChild(renderer.domElement)
 
-  const ambient = new THREE.HemisphereLight('#d5e8ef', '#1a2932', 2.0)
-  scene.add(ambient)
-  const key = new THREE.DirectionalLight('#fff0d7', 2.3)
-  key.position.set(-7, 13, 8)
+  scene.add(new THREE.HemisphereLight('#d7e8ef', '#192a35', 1.9))
+  const key = new THREE.DirectionalLight('#fff0d8', 2.1)
+  key.position.set(-6, 10, 7)
   scene.add(key)
-  const fill = new THREE.DirectionalLight('#56a7c5', 0.8)
-  fill.position.set(8, 5, -8)
+  const fill = new THREE.DirectionalLight('#60a9c5', 0.8)
+  fill.position.set(6, 4, -8)
   scene.add(fill)
 
-  const terrain = createTerrain()
-  terrain.position.y = -0.12
-  scene.add(terrain)
-  const grid = new THREE.GridHelper(24, 48, '#477080', '#263f4d')
-  grid.position.y = -0.42
+  const grid = new THREE.GridHelper(40, 40, '#456775', '#243d4b')
+  grid.position.y = -0.49
   const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material]
-  gridMaterials.forEach((mat) => { mat.transparent = true; mat.opacity = 0.28 })
+  gridMaterials.forEach((material) => { material.transparent = true; material.opacity = 0.38 })
   scene.add(grid)
-  scene.add(createRobotMarker())
+  const axes = new THREE.AxesHelper(0.9)
+  axes.position.set(0, -0.485, 0)
+  scene.add(axes)
+  scene.add(buildRobotReference())
 
-  // Route preview: a surface-following XYZ polyline, deliberately labeled as simulated preview.
-  const routePoints: THREE.Vector3[] = []
-  for (let i = 0; i <= 80; i += 1) {
-    const t = i / 80
-    const x = -8 + t * 15
-    const z = 5.8 - t * 10.6 + Math.sin(t * Math.PI * 2) * 0.7
-    routePoints.push(new THREE.Vector3(x, heightAt(x, z) + 0.08, z))
-  }
-  const routeGeometry = new THREE.BufferGeometry().setFromPoints(routePoints)
-  const route = new THREE.Line(routeGeometry, new THREE.LineBasicMaterial({ color: '#f3b66f', linewidth: 2 }))
-  scene.add(route)
-
-  const goal = new THREE.Mesh(
-    new THREE.SphereGeometry(0.14, 16, 16),
-    new THREE.MeshBasicMaterial({ color: '#75d8bb' }),
-  )
-  goal.position.copy(routePoints[routePoints.length - 1])
-  scene.add(goal)
+  cloudGeometry = new THREE.BufferGeometry()
+  const material = new THREE.PointsMaterial({ size: 0.035, vertexColors: true, sizeAttenuation: true })
+  cloudPoints = new THREE.Points(cloudGeometry, material)
+  scene.add(cloudPoints)
+  updateCloud(props.points)
 
   controls = new OrbitControls(camera, renderer.domElement)
   controls.enableDamping = true
-  controls.dampingFactor = 0.06
-  controls.target.set(0, 0, 0)
+  controls.dampingFactor = 0.065
+  controls.target.set(1.8, -0.05, 0)
   controls.maxPolarAngle = Math.PI * 0.49
-  controls.minDistance = 7
-  controls.maxDistance = 36
+  controls.minDistance = 1.5
+  controls.maxDistance = 42
 
   const resize = () => {
     if (!host.value || !renderer || !camera) return
-    const { clientWidth, clientHeight } = host.value
-    renderer.setSize(clientWidth, clientHeight, false)
-    camera.aspect = clientWidth / Math.max(clientHeight, 1)
+    const width = host.value.clientWidth
+    const height = host.value.clientHeight
+    renderer.setSize(width, height, false)
+    camera.aspect = width / Math.max(height, 1)
     camera.updateProjectionMatrix()
   }
   resizeObserver = new ResizeObserver(resize)
@@ -165,25 +153,35 @@ onMounted(() => {
   render()
 })
 
+watch(() => props.points, (points) => updateCloud(points))
+
 onBeforeUnmount(() => {
-  cancelAnimationFrame(frame)
+  cancelAnimationFrame(animationFrame)
   resizeObserver?.disconnect()
   controls?.dispose()
-  renderer?.dispose()
-  if (renderer?.domElement.parentElement) renderer.domElement.parentElement.removeChild(renderer.domElement)
   scene?.traverse((object) => {
-    if (object instanceof THREE.Mesh || object instanceof THREE.Line) {
+    if (object instanceof THREE.Mesh || object instanceof THREE.Points ||
+        object instanceof THREE.Line) {
       object.geometry.dispose()
       const materials = Array.isArray(object.material) ? object.material : [object.material]
       materials.forEach((material) => material.dispose())
     }
   })
+  renderer?.dispose()
+  if (renderer?.domElement.parentElement) {
+    renderer.domElement.parentElement.removeChild(renderer.domElement)
+  }
 })
 </script>
 
 <template>
-  <div ref="host" class="terrain-canvas" aria-label="Procedural 3D terrain preview">
-    <div class="viewport-watermark">SIMULATION PREVIEW · SYNTHETIC TERRAIN</div>
-    <div class="axis-legend"><span><i class="axis-x"></i>X</span><span><i class="axis-y"></i>Y</span><span><i class="axis-z"></i>Z</span></div>
+  <div ref="host" class="terrain-canvas" aria-label="Live ROS 2 LiDAR point cloud">
+    <div class="viewport-label"><span class="axis-dot"></span> SENSOR-LOCAL POINT CLOUD · {{ frameId }}</div>
+    <div v-if="!points.length" class="viewport-empty">
+      <div class="empty-radar"><span></span><i></i></div>
+      <strong>{{ connected ? 'WAITING FOR POINT CLOUD' : 'ROS BRIDGE DISCONNECTED' }}</strong>
+      <small>Start M1 simulation bringup and publish PointCloud2.</small>
+    </div>
+    <div class="axis-legend"><span><i class="axis-x"></i>X · FORWARD</span><span><i class="axis-y"></i>Y · UP</span><span><i class="axis-z"></i>Z · LEFT</span></div>
   </div>
 </template>

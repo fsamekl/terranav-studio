@@ -1,5 +1,5 @@
 platform:
-  name: terranav-dev
+  name: terranav-m1-simulation
   ros_distro: humble
   simulator: gazebo_fortress
   use_sim_time: true
@@ -14,27 +14,54 @@ frames:
 sensors:
   lidar:
     enabled: true
-    topic: /points
+    topic: /terranav/lidar/points/points
     message_type: sensor_msgs/msg/PointCloud2
     expected_rate_hz: 10.0
+    frame_id: lidar_link
+    model: gazebo_gpu_lidar_16x720
+    note: "Simulation sensor; not a Livox Mid-360 scan-pattern emulator."
   imu:
     enabled: true
-    topic: /imu/data
+    topic: /terranav/imu
     message_type: sensor_msgs/msg/Imu
     expected_rate_hz: 200.0
+    frame_id: imu_link
+
+odometry:
+  topic: /terranav/odom
+  message_type: nav_msgs/msg/Odometry
+  parent_frame: odom
+  child_frame: base_link
+  source: kinematic_sim_adapter
+
+motion:
+  command_topic: /terranav/cmd_vel
+  command_type: geometry_msgs/msg/Twist
+  emergency_stop_topic: /terranav/emergency_stop
+  status_topic: /terranav/robot/status
+  max_linear_speed_mps: 0.35
+  max_yaw_rate_radps: 0.60
+  command_timeout_sec: 0.50
+  adapter: kinematic_simulation
+  note: "Kinematic Gazebo pose adapter only; no gait or joint physics."
+
+rosbridge:
+  websocket_url: ws://127.0.0.1:9090
+  local_development_only: true
 
 mapping:
   backend: fast_lio2
-  pointcloud_topic: /points
-  imu_topic: /imu/data
+  pointcloud_topic: /terranav/lidar/points/points
+  imu_topic: /terranav/imu
   map_frame: map
+  status: planned_for_m2
 
 terrain:
   resolution_m: 0.10
   local_map_size_m: 20.0
   unknown_cell_policy: penalize
-  max_slope_deg: 25.0  # Must be calibrated for the robot; placeholder only.
-  max_step_height_m: 0.15  # Must be calibrated for the robot; placeholder only.
+  max_slope_deg: 25.0  # Placeholder; calibrate for the target robot.
+  max_step_height_m: 0.15  # Placeholder; calibrate from verified robot capabilities.
 
 planning:
   global_planner: surface_astar
