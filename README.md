@@ -35,7 +35,7 @@ sudo apt update
 sudo apt install -y ros-humble-ros-gz ros-humble-xacro \
   ros-humble-robot-state-publisher ros-humble-rosbridge-server \
   ros-humble-tf2-ros ros-humble-geometry-msgs ros-humble-nav-msgs \
-  ros-humble-std-msgs python3-colcon-common-extensions
+  ros-humble-std-msgs ros-humble-rosgraph-msgs python3-colcon-common-extensions
 ```
 
 Build the workspace:
