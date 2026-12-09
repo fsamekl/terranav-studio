@@ -45,7 +45,11 @@ for model in "${MODELS[@]}"; do
     echo "下载结束，但未在标准 Fuel 缓存目录找到 $model/model.sdf。" >&2
     exit 1
   fi
-  rm -rf "$target"
+  if [[ -e "$target" && ! -L "$target" ]]; then
+    echo "目标路径已存在且不是脚本创建的模型链接：$target。为避免覆盖用户文件，请先检查并移走该目录。" >&2
+    exit 1
+  fi
+  [[ ! -L "$target" ]] || rm -f "$target"
   ln -s "$downloaded" "$target"
   echo "[Fuel] 已链接：$target -> $downloaded"
 done
