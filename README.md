@@ -133,3 +133,8 @@ See [docs/roadmap.md](docs/roadmap.md). M2 is LiDAR-inertial SLAM and elevation 
 Choose `./scripts/start_m1_simulation.sh warehouse` or `./scripts/start_m1_simulation.sh library` to start a mapping environment. The original small world remains available as `terrain_test`. See [scene and Mid-360 guide](docs/simulation_scenes_and_mid360.md) for details and limitations.
 
 The console is Chinese-first. The Data & Bags item is a reserved roadmap entry; rosbag2 import/replay is not implemented in this milestone.
+
+
+## Gazebo Fuel assets and rosbag2
+
+The warehouse and library worlds use Gazebo Fuel model references. The launcher downloads missing assets into the local Fuel cache and configures IGN_GAZEBO_RESOURCE_PATH; details: [Fuel assets and rosbag2 workflow](docs/fuel_models_and_bags.md). Use scripts/record_m1_bag.sh and scripts/play_m1_bag.sh for rosbag2 recording and replay.
