@@ -31,3 +31,13 @@ jobs:
           node-version: "22"
       - run: npm install
       - run: npm run build
+
+  simulation-assets:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - run: python scripts/validate_worlds.py
+      - run: bash -n scripts/ensure_fuel_models.sh scripts/record_m1_bag.sh scripts/play_m1_bag.sh scripts/start_m1_simulation.sh
