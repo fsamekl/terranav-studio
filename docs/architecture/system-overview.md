@@ -43,7 +43,7 @@ The browser's direct rosbridge connection is a localhost development integration
 | LiDAR cloud | `sensor_msgs/msg/PointCloud2` | Preserve frame and timestamp. |
 | IMU | `sensor_msgs/msg/Imu` | Calibrate axes, noise and time offset. |
 | Robot state | `nav_msgs/msg/Odometry` + TF | Explicit `map`, `odom`, `base_link`, sensor frames. |
-| Elevation map | `grid_map_msgs/msg/GridMap` | elevation, variance, roughness, slope, traversability and confidence. |
+| Elevation map | `sensor_msgs/msg/PointCloud2` + mapper status | M2 publishes one XYZ point per observed cell; per-cell statistics are persisted in NPZ. A typed GridMap interface can be added when grid_map_msgs is adopted. |
 | Planned route | typed route interface (design in M3) | XYZ + heading and terrain/behaviour annotation. |
 | Motion request | `geometry_msgs/msg/Twist` internal baseline | Vendor adapter translates; SDK semantics are not assumed. |
 | Adapter state | odometry + status/diagnostics | Report source and freshness. |

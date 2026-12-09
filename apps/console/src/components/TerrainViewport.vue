@@ -66,8 +66,8 @@ function updateCloud(points: Float32Array): void {
 
   for (let index = 0; index < points.length; index += 3) {
     // ROS lidar_link (x forward, y left, z up) -> Three display (x, y up, z right).
-    const x = points[index] + 0.04
-    const y = points[index + 2] + 0.115
+    const x = points[index] + (props.mapFrameView ? 0 : 0.04)
+    const y = points[index + 2] + (props.mapFrameView ? 0 : 0.115)
     const z = -points[index + 1]
     positions[index] = x
     positions[index + 1] = y
@@ -116,12 +116,12 @@ onMounted(() => {
   scene.add(fill)
 
   const grid = new THREE.GridHelper(40, 40, '#456775', '#243d4b')
-  grid.position.y = -0.49
+  grid.position.y = props.mapFrameView ? 0 : -0.49
   const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material]
   gridMaterials.forEach((material) => { material.transparent = true; material.opacity = 0.38 })
   scene.add(grid)
   const axes = new THREE.AxesHelper(0.9)
-  axes.position.set(0, -0.485, 0)
+  axes.position.set(0, props.mapFrameView ? 0.005 : -0.485, 0)
   scene.add(axes)
   scene.add(buildRobotReference())
 
