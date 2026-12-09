@@ -12,9 +12,7 @@ case "$SCENE" in
 esac
 
 # Do not use `ign fuel --help` as a feature test: some Ignition CLI
-# versions print the help text but return a non-zero status for this form.
-# Presence of the executable is sufficient; the actual download command
-# below will report authentication, network, or server errors if any.
+# versions print help but return a non-zero status for this form.
 FUEL=()
 if command -v ign >/dev/null 2>&1; then
   FUEL=(ign fuel)
@@ -23,11 +21,20 @@ elif command -v gz >/dev/null 2>&1; then
 fi
 
 find_cached_model() {
-  local name="$1" root candidate
+  local name="$1" root candidate model_dir cached_name wanted
+  wanted="${name,,}"
+  # Fuel normalizes model names to lowercase in its cache (e.g. Forklift
+  # is stored under .../models/forklift/1/model.sdf). Match case-insensitively.
   for root in "$HOME/.ignition/fuel" "$HOME/.gz/fuel" "$HOME/.cache/ignition/fuel" "$HOME/.cache/gz/fuel"; do
     [[ -d "$root" ]] || continue
-    candidate="$(find "$root" -type f -path "*/models/$name/*/model.sdf" -print -quit 2>/dev/null || true)"
-    if [[ -n "$candidate" ]]; then dirname "$candidate"; return 0; fi
+    while IFS= read -r candidate; do
+      model_dir="$(dirname "$(dirname "$candidate")")"
+      cached_name="$(basename "$model_dir")"
+      if [[ "${cached_name,,}" == "$wanted" ]]; then
+        dirname "$candidate"
+        return 0
+      fi
+    done < <(find "$root" -type f -path "*/models/*/*/model.sdf" -print 2>/dev/null)
   done
   return 1
 }
@@ -49,7 +56,7 @@ for model in "${MODELS[@]}"; do
     downloaded="$(find_cached_model "$model" || true)"
   fi
   if [[ -z "$downloaded" || ! -f "$downloaded/model.sdf" ]]; then
-    echo "下载命令结束，但未在标准 Fuel 缓存目录找到 $model/model.sdf。请检查 Fuel 输出和缓存目录。" >&2
+    echo "下载命令结束，但未在 Fuel 缓存目录找到模型 $model 对应的 model.sdf。" >&2
     exit 1
   fi
   if [[ -e "$target" && ! -L "$target" ]]; then
