@@ -56,13 +56,14 @@
 
 ## M2 — LiDAR-inertial SLAM and elevation map
 
-- Integrate FAST-LIO2 behind a mapping adapter; evaluate GLIM as an alternative.
-- Verify sensor extrinsics, clock alignment, deskew and map frame.
-- Generate layered elevation data from point cloud and pose.
-- Visualize elevation, surface normals, roughness, uncertainty and unknown cells.
-- Save/load map artifacts with metadata.
+- [x] Add a ROS-independent bounded 2.5D elevation accumulator with per-cell point count, mean height, variance/roughness proxy and surface normals.
+- [x] Add a ROS 2 mapper that transforms timestamped PointCloud2 scans into a configurable map frame through TF.
+- [x] Publish elevation-cell cloud, layered surface cloud (XYZ, variance, normal XYZ, count), trajectory and JSON status.
+- [x] Save/load compressed map artifacts with frame and geometry metadata.
+- [x] Add the light console map-coverage panel and live map-frame surface visualization.
+- [ ] Integrate and validate FAST-LIO2 or GLIM on the target LiDAR/IMU; verify extrinsics, clock alignment, deskew and loop/route consistency.
 
-**Acceptance:** a repeatable route produces a coherent map-frame point cloud, trajectory and elevation map.
+**Software acceptance:** the mapper can be exercised with M1 odometry and produces persistent map-frame elevation products. **Hardware SLAM acceptance remains open** until a real LiDAR-inertial backend is calibrated and validated. See [M2 acceptance](M2_ACCEPTANCE.md).
 
 ## M3 — Terrain understanding and 3D surface planning
 

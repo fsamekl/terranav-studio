@@ -18,7 +18,8 @@ The first navigation representation is a terrain-following 2.5D elevation/traver
 apps/console/                         Vue + Three.js console
 configs/                              platform and robot profiles
 docs/                                 architecture, decisions and roadmap
-ros2_ws/src/terrain_nav_core/         ROS-independent terrain/elevation data structures\nros2_ws/src/terrain_nav_mapping/     ROS 2 TF-based elevation mapping adapter
+ros2_ws/src/terrain_nav_core/         ROS-independent terrain/elevation data structures
+ros2_ws/src/terrain_nav_mapping/     ROS 2 TF-based elevation mapping adapter
 ros2_ws/src/terrain_nav_control/      high-level motion contract + sim adapter
 ros2_ws/src/terrain_nav_bringup/      combined M1 simulation launch
 ros2_ws/src/terranav_description/     quadruped URDF/Xacro + Gazebo world
@@ -67,7 +68,21 @@ npm run dev
 
 Open the Vite URL printed by the command (normally `http://127.0.0.1:5173`). The console connects to `ws://127.0.0.1:9090` by default. Override the endpoint by copying `apps/console/.env.example` to `.env.local` and changing `VITE_ROSBRIDGE_URL`.
 
-## M2 elevation mapping\n\nBuild the mapping package after starting the M1 simulation (or a SLAM backend that provides the configured TF tree):\n\n```bash\nsource /opt/ros/humble/setup.bash\ncd ~/Desktop/terranav-studio/ros2_ws\ncolcon build --symlink-install --packages-up-to terrain_nav_mapping\nsource install/setup.bash\nros2 launch terrain_nav_mapping mapping.launch.py\n```\n\nThe mapper consumes the LiDAR cloud, transforms it into `odom` by timestamped TF, accumulates a 2.5D elevation grid and publishes `/terranav/mapping/elevation_points`, `/terranav/mapping/trajectory` and `/terranav/mapping/status`. Save/load services are documented in [M2 acceptance](docs/M2_ACCEPTANCE.md). This M1 odometry-assisted simulation is not a LiDAR-inertial SLAM result.\n\n## M1 verification
+## M2 elevation mapping
+
+Build the mapping package after starting the M1 simulation (or a SLAM backend that provides the configured TF tree):
+
+```bash
+source /opt/ros/humble/setup.bash
+cd ~/Desktop/terranav-studio/ros2_ws
+colcon build --symlink-install --packages-up-to terrain_nav_mapping
+source install/setup.bash
+ros2 launch terrain_nav_mapping mapping.launch.py
+```
+
+The mapper consumes the LiDAR cloud, transforms it into `odom` by timestamped TF, accumulates a 2.5D elevation grid and publishes `/terranav/mapping/elevation_points`, `/terranav/mapping/surface_cloud`, `/terranav/mapping/trajectory` and `/terranav/mapping/status`. Save/load services are documented in [M2 acceptance](docs/M2_ACCEPTANCE.md). This M1 odometry-assisted simulation is not a LiDAR-inertial SLAM result.
+
+## M1 verification
 
 In another terminal:
 

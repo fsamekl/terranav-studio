@@ -6,7 +6,7 @@
   elevation, height variance/roughness and surface normal.
 - ROS 2 adapter that transforms each PointCloud2 scan into a configured map
   frame through TF at the scan timestamp.
-- Reduced elevation point cloud, map-frame trajectory and JSON status topics.
+- Elevation-cell and layered surface point clouds (XYZ, variance, normal XYZ, point count), map-frame trajectory and JSON status topics.
 - NPZ save/load with geometry and frame metadata.
 - Configurable topic names, map geometry, resolution and map frame.
 

@@ -12,6 +12,7 @@ Subscriptions:
 
 Publications:
 - `/terranav/mapping/elevation_points` — one XYZ point per observed elevation cell
+- `/terranav/mapping/surface_cloud` — XYZ, variance, normal XYZ and point-count fields
 - `/terranav/mapping/map_points` — current elevation-cell cloud (same reduced product)
 - `/terranav/mapping/surface_cloud` — XYZ + variance + normal XYZ + point count fields
 - `/terranav/mapping/trajectory` — nav_msgs/Path

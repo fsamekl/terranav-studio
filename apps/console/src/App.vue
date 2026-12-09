@@ -18,6 +18,7 @@ const mapPointData = shallowRef(new Float32Array())
 const mapFrame = ref('odom')
 const mapState = ref('WAITING_FOR_MAPPER')
 const mapObservedCells = ref(0)
+const mapUnknownCells = ref(0)
 const mapTotalPoints = ref(0)
 const mapScans = ref(0)
 const cloudFrame = ref('—')
@@ -55,7 +56,7 @@ function measuredRate(previous: number): number {
 }
 
 function handleRosMessage(topic: string, message: Record<string, any>): void {
-  if (topic === '/terranav/mapping/elevation_points') {
+  if (topic === '/terranav/mapping/surface_cloud') {
     const cloud = message as unknown as PointCloud2Message
     mapPointData.value = decodePointCloud2(cloud)
     mapFrame.value = cloud.header?.frame_id || 'unknown'
@@ -64,6 +65,7 @@ function handleRosMessage(topic: string, message: Record<string, any>): void {
       const status = JSON.parse(String(message.data || '{}')) as Record<string, unknown>
       mapState.value = String(status.state || 'UNKNOWN')
       mapObservedCells.value = Number(status.observed_cells || 0)
+      mapUnknownCells.value = Number(status.unknown_cells || 0)
       mapTotalPoints.value = Number(status.total_points || 0)
       mapScans.value = Number(status.scans || 0)
     } catch { mapState.value = 'INVALID_STATUS' }
@@ -108,7 +110,7 @@ function connectRos(): void {
   if (client) client.dispose()
   client = new RosBridgeClient(handleRosMessage, (state) => { connection.value = state })
   client.subscribe('/terranav/lidar/points/points', 'sensor_msgs/msg/PointCloud2', 100)
-  client.subscribe('/terranav/mapping/elevation_points', 'sensor_msgs/msg/PointCloud2', 500)
+  client.subscribe('/terranav/mapping/surface_cloud', 'sensor_msgs/msg/PointCloud2', 500)
   client.subscribe('/terranav/mapping/status', 'std_msgs/msg/String', 500)
   client.subscribe('/terranav/imu', 'sensor_msgs/msg/Imu', 100)
   client.subscribe('/terranav/odom', 'nav_msgs/msg/Odometry', 100)
@@ -301,6 +303,7 @@ onBeforeUnmount(() => {
           <aside class="panel map-stats-panel">
             <div class="panel-header"><div><div class="panel-kicker">MAPPING STATUS</div><h2>Map coverage</h2></div><span class="panel-symbol"><Layers3 :size="17"/></span></div>
             <div class="map-stat"><span>Observed cells</span><strong>{{ mapObservedCells.toLocaleString() }}</strong></div>
+            <div class="map-stat"><span>Unknown cells</span><strong>{{ mapUnknownCells.toLocaleString() }}</strong></div>
             <div class="map-stat"><span>Integrated points</span><strong>{{ mapTotalPoints.toLocaleString() }}</strong></div>
             <div class="map-stat"><span>Processed scans</span><strong>{{ mapScans.toLocaleString() }}</strong></div>
             <div class="map-status-note">{{ mapPointData.length ? 'Elevation map is being received from the ROS 2 mapper.' : 'Start the M2 elevation mapper to build a world-frame surface.' }}</div>
