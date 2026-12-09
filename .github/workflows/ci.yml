@@ -16,8 +16,8 @@ jobs:
           python-version: "3.10"
       - run: python -m pip install --upgrade pip
       - run: python -m pip install "numpy>=1.23,<2" pytest ruff
-      - run: ruff check --select E4,E7,E9,F ros2_ws/src/terrain_nav_core
-      - run: python -m py_compile ros2_ws/src/terrain_nav_control/terrain_nav_control/kinematic_sim_adapter.py ros2_ws/src/terrain_nav_bringup/launch/m1_simulation.launch.py
+      - run: ruff check --select E4,E7,E9,F ros2_ws/src/terrain_nav_core ros2_ws/src/terrain_nav_mapping
+      - run: python -m py_compile ros2_ws/src/terrain_nav_control/terrain_nav_control/kinematic_sim_adapter.py ros2_ws/src/terrain_nav_bringup/launch/m1_simulation.launch.py ros2_ws/src/terrain_nav_mapping/terrain_nav_mapping/elevation_mapper.py ros2_ws/src/terrain_nav_mapping/launch/mapping.launch.py
       - run: PYTHONPATH=ros2_ws/src/terrain_nav_core pytest -q ros2_ws/src/terrain_nav_core/test
   console:
     runs-on: ubuntu-22.04

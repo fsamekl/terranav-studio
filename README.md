@@ -4,7 +4,7 @@
 
 TerraNav Studio is a modular robotics engineering platform for building, visualizing, testing and evaluating terrain-aware navigation for legged ground robots. The first simulator baseline is a replaceable quadruped model in Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress.
 
-> Current development state: M1.1 and M1.2 have been exercised locally. The M1.3–M1.5 integration code is provided on the current feature branch and still requires the local end-to-end acceptance run described below.
+> Current development state: M1.1 and M1.2 have been exercised locally. M1.3–M1.5 passed repository CI; local end-to-end acceptance is tracked in docs/M1_ACCEPTANCE.md. M2 adds an odometry/SLAM-backend-agnostic elevation mapper; true LiDAR-inertial SLAM still requires a hardware/backend acceptance run.
 
 ## Project boundary
 
@@ -18,7 +18,8 @@ The first navigation representation is a terrain-following 2.5D elevation/traver
 apps/console/                         Vue + Three.js console
 configs/                              platform and robot profiles
 docs/                                 architecture, decisions and roadmap
-ros2_ws/src/terrain_nav_core/         ROS-independent terrain data structures
+ros2_ws/src/terrain_nav_core/         ROS-independent terrain/elevation data structures
+ros2_ws/src/terrain_nav_mapping/     ROS 2 TF-based elevation mapping adapter
 ros2_ws/src/terrain_nav_control/      high-level motion contract + sim adapter
 ros2_ws/src/terrain_nav_bringup/      combined M1 simulation launch
 ros2_ws/src/terranav_description/     quadruped URDF/Xacro + Gazebo world
@@ -66,6 +67,20 @@ npm run dev
 ```
 
 Open the Vite URL printed by the command (normally `http://127.0.0.1:5173`). The console connects to `ws://127.0.0.1:9090` by default. Override the endpoint by copying `apps/console/.env.example` to `.env.local` and changing `VITE_ROSBRIDGE_URL`.
+
+## M2 elevation mapping
+
+Build the mapping package after starting the M1 simulation (or a SLAM backend that provides the configured TF tree):
+
+```bash
+source /opt/ros/humble/setup.bash
+cd ~/Desktop/terranav-studio/ros2_ws
+colcon build --symlink-install --packages-up-to terrain_nav_mapping
+source install/setup.bash
+ros2 launch terrain_nav_mapping mapping.launch.py
+```
+
+The mapper consumes the LiDAR cloud, transforms it into `odom` by timestamped TF, accumulates a 2.5D elevation grid and publishes `/terranav/mapping/elevation_points`, `/terranav/mapping/surface_cloud`, `/terranav/mapping/trajectory` and `/terranav/mapping/status`. Save/load services are documented in [M2 acceptance](docs/M2_ACCEPTANCE.md). This M1 odometry-assisted simulation is not a LiDAR-inertial SLAM result.
 
 ## M1 verification
 

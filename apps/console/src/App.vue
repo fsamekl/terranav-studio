@@ -14,6 +14,13 @@ import {
 const rosUrl = import.meta.env.VITE_ROSBRIDGE_URL || 'ws://127.0.0.1:9090'
 const connection = ref<RosConnectionState>('disconnected')
 const pointData = shallowRef(new Float32Array())
+const mapPointData = shallowRef(new Float32Array())
+const mapFrame = ref('odom')
+const mapState = ref('WAITING_FOR_MAPPER')
+const mapObservedCells = ref(0)
+const mapUnknownCells = ref(0)
+const mapTotalPoints = ref(0)
+const mapScans = ref(0)
 const cloudFrame = ref('—')
 const pointCount = ref(0)
 const lidarRate = ref(0)
@@ -49,7 +56,20 @@ function measuredRate(previous: number): number {
 }
 
 function handleRosMessage(topic: string, message: Record<string, any>): void {
-  if (topic === '/terranav/lidar/points/points') {
+  if (topic === '/terranav/mapping/surface_cloud') {
+    const cloud = message as unknown as PointCloud2Message
+    mapPointData.value = decodePointCloud2(cloud)
+    mapFrame.value = cloud.header?.frame_id || 'unknown'
+  } else if (topic === '/terranav/mapping/status') {
+    try {
+      const status = JSON.parse(String(message.data || '{}')) as Record<string, unknown>
+      mapState.value = String(status.state || 'UNKNOWN')
+      mapObservedCells.value = Number(status.observed_cells || 0)
+      mapUnknownCells.value = Number(status.unknown_cells || 0)
+      mapTotalPoints.value = Number(status.total_points || 0)
+      mapScans.value = Number(status.scans || 0)
+    } catch { mapState.value = 'INVALID_STATUS' }
+  } else if (topic === '/terranav/lidar/points/points') {
     const cloud = message as unknown as PointCloud2Message
     pointData.value = decodePointCloud2(cloud)
     pointCount.value = cloud.width * cloud.height
@@ -90,6 +110,8 @@ function connectRos(): void {
   if (client) client.dispose()
   client = new RosBridgeClient(handleRosMessage, (state) => { connection.value = state })
   client.subscribe('/terranav/lidar/points/points', 'sensor_msgs/msg/PointCloud2', 100)
+  client.subscribe('/terranav/mapping/surface_cloud', 'sensor_msgs/msg/PointCloud2', 500)
+  client.subscribe('/terranav/mapping/status', 'std_msgs/msg/String', 500)
   client.subscribe('/terranav/imu', 'sensor_msgs/msg/Imu', 100)
   client.subscribe('/terranav/odom', 'nav_msgs/msg/Odometry', 100)
   client.subscribe('/terranav/robot/status', 'std_msgs/msg/String', 500)
@@ -189,7 +211,7 @@ onBeforeUnmount(() => {
             <h1>See the terrain.<span> Choose the way.</span></h1>
             <p class="heading-subtitle">Live sensor visualization and runtime diagnostics for terrain-aware autonomy.</p>
           </div>
-          <div class="heading-version">MILESTONE <b>M1.5</b><span>·</span> ROS 2 HUMBLE</div>
+          <div class="heading-version">MILESTONE <b>M2</b><span>·</span> ROS 2 HUMBLE</div>
         </section>
 
         <section class="status-strip">
@@ -272,9 +294,26 @@ onBeforeUnmount(() => {
           </aside>
         </section>
 
+        <section class="mapping-grid">
+          <article class="panel mapping-panel">
+            <div class="panel-header"><div><div class="panel-kicker">M2 · ELEVATION MAPPING <span class="live-tag" :class="{ active: mapPointData.length }"><i></i>{{ mapState }}</span></div><h2>World-frame terrain surface</h2></div><div class="scene-meta"><span>FRAME <b>{{ mapFrame }}</b></span><span>SCANS <b>{{ mapScans }}</b></span></div></div>
+            <div class="mapping-stage"><TerrainViewport :points="mapPointData" :frame-id="mapFrame" :connected="mapPointData.length > 0" view-label="MAP-FRAME ELEVATION CELLS" map-frame-view /></div>
+            <div class="scene-footer"><div class="scene-legend"><span><i class="legend-points"></i> Observed elevation cells</span><span><i class="legend-ground"></i> Map grid</span></div><div class="scene-coords">MAP FRAME · <b>{{ mapFrame }}</b></div></div>
+          </article>
+          <aside class="panel map-stats-panel">
+            <div class="panel-header"><div><div class="panel-kicker">MAPPING STATUS</div><h2>Map coverage</h2></div><span class="panel-symbol"><Layers3 :size="17"/></span></div>
+            <div class="map-stat"><span>Observed cells</span><strong>{{ mapObservedCells.toLocaleString() }}</strong></div>
+            <div class="map-stat"><span>Unknown cells</span><strong>{{ mapUnknownCells.toLocaleString() }}</strong></div>
+            <div class="map-stat"><span>Integrated points</span><strong>{{ mapTotalPoints.toLocaleString() }}</strong></div>
+            <div class="map-stat"><span>Processed scans</span><strong>{{ mapScans.toLocaleString() }}</strong></div>
+            <div class="map-status-note">{{ mapPointData.length ? 'Elevation map is being received from the ROS 2 mapper.' : 'Start the M2 elevation mapper to build a world-frame surface.' }}</div>
+            <div class="map-status-foot">Odometry-assisted mapping in simulation · not a LiDAR-inertial SLAM estimate</div>
+          </aside>
+        </section>
+
         <section class="bottom-grid">
           <article class="panel pipeline-panel">
-            <div class="panel-header"><div><div class="panel-kicker">M1 DATA PATH</div><h2>Sensor-to-console status</h2></div><span class="panel-symbol"><Cable :size="17"/></span></div>
+            <div class="panel-header"><div><div class="panel-kicker">M1 / M2 DATA PATH</div><h2>Sensor-to-console status</h2></div><span class="panel-symbol"><Cable :size="17"/></span></div>
             <div class="pipeline-list">
               <div class="pipeline-row"><span class="pipeline-icon"><Radio :size="15"/></span><div><strong>Gazebo LiDAR bridge</strong><small>/terranav/lidar/points/points · sensor_msgs/PointCloud2</small></div><b :class="{ good: pointData.length }">{{ pointData.length ? 'RECEIVING' : 'WAITING' }}</b></div>
               <div class="pipeline-row"><span class="pipeline-icon"><Activity :size="15"/></span><div><strong>Gazebo IMU bridge</strong><small>/terranav/imu · sensor_msgs/Imu</small></div><b :class="{ good: lastImu !== '—' }">{{ lastImu !== '—' ? 'RECEIVING' : 'WAITING' }}</b></div>
@@ -292,7 +331,7 @@ onBeforeUnmount(() => {
           </article>
         </section>
 
-        <footer class="page-footer"><span>© 2026 TERRANAV STUDIO <i></i> M1.5 DEVELOPMENT BUILD</span><span><span class="footer-led" :class="{ online: connection==='connected' }"></span>{{ connection==='connected' ? 'ROS BRIDGE CONNECTED' : 'WAITING FOR ROS BRIDGE' }} <b>·</b> {{ timeLabel }}</span></footer>
+        <footer class="page-footer"><span>© 2026 TERRANAV STUDIO <i></i> M2 DEVELOPMENT BUILD</span><span><span class="footer-led" :class="{ online: connection==='connected' }"></span>{{ connection==='connected' ? 'ROS BRIDGE CONNECTED' : 'WAITING FOR ROS BRIDGE' }} <b>·</b> {{ timeLabel }}</span></footer>
       </div>
     </main>
   </div>
