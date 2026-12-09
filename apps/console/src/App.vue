@@ -16,7 +16,7 @@ const connection = ref<RosConnectionState>('disconnected')
 const pointData = shallowRef(new Float32Array())
 const mapPointData = shallowRef(new Float32Array())
 const mapFrame = ref('odom')
-const mapState = ref('WAITING_FOR_MAPPER')
+const mapState = ref('等待ING_FOR_MAPPER')
 const mapObservedCells = ref(0)
 const mapUnknownCells = ref(0)
 const mapTotalPoints = ref(0)
@@ -28,7 +28,7 @@ const imuRate = ref(0)
 const odomPosition = ref({ x: 0, y: 0, yaw: 0 })
 const imuOrientation = ref({ roll: 0, pitch: 0, yaw: 0 })
 const imuAcceleration = ref({ x: 0, y: 0, z: 0 })
-const adapterStatus = ref('NO_ADAPTER_DATA')
+const adapterStatus = ref('NO_运动适配器_DATA')
 const lastCloud = ref('—')
 const lastImu = ref('—')
 const emergencyStop = ref(false)
@@ -40,13 +40,28 @@ let lastCloudAt = 0
 let lastImuAt = 0
 
 const connectionLabel = computed(() => ({
-  connecting: 'CONNECTING',
-  connected: 'ROS CONNECTED',
-  disconnected: 'ROS OFFLINE',
+  connecting: '正在连接',
+  connected: 'ROS 已连接',
+  disconnected: 'ROS 未连接',
 }[connection.value]))
 const connectionColor = computed(() => connection.value === 'connected'
   ? 'online' : connection.value === 'connecting' ? 'pending' : 'offline')
-const adapterReady = computed(() => adapterStatus.value === 'KINEMATIC_SIMULATION_READY')
+const adapterReady = computed(() => adapterStatus.value === 'KINEMATIC_SIMULATION_就绪')
+const adapterStatusLabel = computed(() => ({
+  KINEMATIC_SIMULATION_READY: '运动仿真适配器已就绪',
+  等待数据_FOR_GAZEBO_SET_POSE: '等待 Gazebo 位姿服务',
+  NO_ADAPTER_DATA: '尚未收到适配器状态',
+}[adapterStatus.value] || adapterStatus.value))
+const mapStateLabel = computed(() => ({
+  WAITING_FOR_MAPPER: '等待启动建图节点',
+  WAITING_FOR_POINT_CLOUD: '等待激光点云',
+  WAITING_FOR_TF: '等待坐标变换',
+  MAPPING: '正在生成高程地图',
+  ERROR: '建图发生错误',
+  MAP_SAVED: '地图已保存',
+  MAP_LOADED: '地图已载入',
+  INVALID_STATUS: '建图状态数据异常',
+}[mapState.value] || mapState.value))
 const yawDegrees = computed(() => (odomPosition.value.yaw * 180 / Math.PI).toFixed(1))
 const timeLabel = computed(() => now.value.toLocaleTimeString('zh-CN', { hour12: false }))
 
@@ -172,58 +187,58 @@ onBeforeUnmount(() => {
         <div class="workspace-meta"><strong>TerraNav Development</strong><small>ROS 2 Humble · Gazebo Fortress</small></div>
       </div>
       <nav class="side-nav">
-        <div class="nav-label">WORKSPACE</div>
-        <a class="nav-item active"><Activity :size="17" /> Overview</a>
-        <a class="nav-item"><Compass :size="17" /> 3D Sensor Scene</a>
-        <a class="nav-item"><Layers3 :size="17" /> SLAM & Mapping</a>
-        <a class="nav-item"><MapPinned :size="17" /> Terrain Model</a>
-        <a class="nav-item"><Route :size="17" /> 3D Navigation</a>
-        <div class="nav-label nav-gap">ENGINEERING</div>
-        <a class="nav-item"><Database :size="17" /> Data & Bags</a>
-        <a class="nav-item"><Bot :size="17" /> Robot Adapters</a>
+        <div class="nav-label">工作区</div>
+        <a class="nav-item active"><Activity :size="17" /> 总览</a>
+        <a class="nav-item"><Compass :size="17" /> 三维传感器视图</a>
+        <a class="nav-item"><Layers3 :size="17" /> SLAM 与建图</a>
+        <a class="nav-item"><MapPinned :size="17" /> 地形模型</a>
+        <a class="nav-item"><Route :size="17" /> 三维导航</a>
+        <div class="nav-label nav-gap">工程工具</div>
+        <a class="nav-item planned"><Database :size="17" /> 数据与数据包 <small class="planned-tag">预留</small></a>
+        <a class="nav-item"><Bot :size="17" /> 机器人适配器</a>
       </nav>
       <div class="sidebar-bottom">
         <div class="system-health-card">
-          <div class="health-heading"><i :class="['pulse-dot', connectionColor]"></i><span>ROS BRIDGE</span><b>{{ connectionLabel }}</b></div>
-          <div class="health-row"><span>ADAPTER</span><strong>{{ adapterReady ? 'Simulation ready' : 'Waiting' }}</strong></div>
-          <div class="health-row"><span>POINT CLOUD</span><strong>{{ pointData.length ? 'Streaming' : 'No data' }}</strong></div>
+          <div class="health-heading"><i :class="['pulse-dot', connectionColor]"></i><span>ROS 通信桥</span><b>{{ connectionLabel }}</b></div>
+          <div class="health-row"><span>ADAPTER</span><strong>{{ adapterReady ? '仿真已就绪' : '等待中' }}</strong></div>
+          <div class="health-row"><span>激光点云</span><strong>{{ pointData.length ? '数据流正常' : '暂无数据' }}</strong></div>
           <div class="health-row"><span>IMU</span><strong>{{ lastImu !== '—' ? 'Streaming' : 'No data' }}</strong></div>
           <div class="health-foot">WebSocket · {{ rosUrl }}</div>
         </div>
-        <div class="user-card"><div class="user-avatar">TN</div><div><strong>Local workspace</strong><small>Development runtime</small></div></div>
+        <div class="user-card"><div class="user-avatar">TN</div><div><strong>本地工作区</strong><small>本地开发环境</small></div></div>
       </div>
     </aside>
 
     <main class="main-panel">
       <header class="topbar">
-        <div class="breadcrumbs"><span>TerraNav</span><b>/</b><strong>Runtime Overview</strong></div>
+        <div class="breadcrumbs"><span>TerraNav</span><b>/</b><strong>运行状态总览</strong></div>
         <div class="topbar-right">
-          <div class="environment-pill"><i :class="connectionColor"></i> GAZEBO SIMULATION</div>
-          <span class="topbar-time">{{ timeLabel }} <small>LOCAL</small></span>
-          <button class="connect-button" @click="connectRos"><Wifi :size="15" /> Reconnect ROS</button>
+          <div class="environment-pill"><i :class="connectionColor"></i> Gazebo 仿真</div>
+          <span class="topbar-time">{{ timeLabel }} <small>本地时间</small></span>
+          <button class="connect-button" @click="connectRos"><Wifi :size="15" /> 重新连接 ROS</button>
         </div>
       </header>
 
       <div class="content-area">
         <section class="page-heading">
           <div>
-            <div class="eyebrow"><span class="eyebrow-line"></span> 3D ROBOT PERCEPTION & NAVIGATION</div>
-            <h1>See the terrain.<span> Choose the way.</span></h1>
-            <p class="heading-subtitle">Live sensor visualization and runtime diagnostics for terrain-aware autonomy.</p>
+            <div class="eyebrow"><span class="eyebrow-line"></span> 机器人三维感知与导航</div>
+            <h1>看见地形。<span>规划安全路径。</span></h1>
+            <p class="heading-subtitle">实时查看传感器、建图结果和机器人运行状态。</p><div class="scenario-hint"><strong>仿真场景</strong><span>启动时可选：工厂仓储 / 图书馆；数据包导入功能后续接入。</span></div>
           </div>
-          <div class="heading-version">MILESTONE <b>M2</b><span>·</span> ROS 2 HUMBLE</div>
+          <div class="heading-version">当前阶段 <b>M2</b><span>·</span> ROS 2 HUMBLE</div>
         </section>
 
         <section class="status-strip">
           <div class="status-item">
             <span class="status-icon" :class="connectionColor"><Wifi v-if="connection==='connected'" :size="17"/><WifiOff v-else :size="17"/></span>
-            <div><small>ROS CONNECTION</small><strong>{{ connectionLabel }}</strong></div>
-            <span class="status-badge" :class="connectionColor">{{ connection.toUpperCase() }}</span>
+            <div><small>ROS 连接状态</small><strong>{{ connectionLabel }}</strong></div>
+            <span class="status-badge" :class="connectionColor">{{ ({ connected: '已连接', connecting: '连接中', disconnected: '未连接' }[connection] || '未知') }}</span>
           </div>
           <div class="status-item">
             <span class="status-icon teal"><Radio :size="17"/></span>
-            <div><small>3D LIDAR</small><strong>{{ lidarRate || '—' }} Hz · {{ pointCount.toLocaleString() }} pts</strong></div>
-            <span class="status-badge" :class="pointData.length ? 'online' : 'offline'">{{ pointData.length ? 'LIVE' : 'IDLE' }}</span>
+            <div><small>三维激光雷达</small><strong>{{ lidarRate || '—' }} Hz · {{ pointCount.toLocaleString() }} pts</strong></div>
+            <span class="status-badge" :class="pointData.length ? 'online' : 'offline'">{{ pointData.length ? '实时' : '空闲' }}</span>
           </div>
           <div class="status-item">
             <span class="status-icon blue"><Activity :size="17"/></span>
@@ -232,7 +247,7 @@ onBeforeUnmount(() => {
           </div>
           <div class="status-item">
             <span class="status-icon violet"><Bot :size="17"/></span>
-            <div><small>MOTION ADAPTER</small><strong>{{ adapterReady ? 'Kinematic simulation' : 'Waiting for Gazebo' }}</strong></div>
+            <div><small>运动适配器</small><strong>{{ adapterReady ? '运动学仿真' : '等待 Gazebo' }}</strong></div>
             <span class="status-badge" :class="adapterReady ? 'online' : 'pending'">{{ adapterReady ? 'READY' : 'WAIT' }}</span>
           </div>
         </section>
@@ -240,24 +255,24 @@ onBeforeUnmount(() => {
         <section class="main-grid">
           <article class="panel scene-panel">
             <div class="panel-header">
-              <div><div class="panel-kicker">LIVE POINT CLOUD <span class="live-tag" :class="{ active: pointData.length }"><i></i>{{ pointData.length ? 'STREAMING' : 'WAITING' }}</span></div><h2>LiDAR sensor view</h2></div>
-              <div class="scene-meta"><span>FRAME <b>{{ cloudFrame }}</b></span><span>DISPLAY <b>BASE LINK</b></span></div>
+              <div><div class="panel-kicker">实时点云 <span class="live-tag" :class="{ active: pointData.length }"><i></i>{{ pointData.length ? '接收中' : 'WAITING' }}</span></div><h2>激光雷达视角</h2></div>
+              <div class="scene-meta"><span>坐标系 <b>{{ cloudFrame }}</b></span><span>显示参考 <b>机身坐标系</b></span></div>
             </div>
             <div class="scene-stage">
               <TerrainViewport :points="pointData" :frame-id="cloudFrame" :connected="connection==='connected'"/>
-              <div class="scene-overlay"><span class="overlay-dot"></span> {{ pointData.length ? 'LIVE ROS DATA' : 'NO POINT CLOUD RECEIVED' }}</div>
+              <div class="scene-overlay"><span class="overlay-dot"></span> {{ pointData.length ? '正在接收 ROS 数据' : '尚未收到点云数据' }}</div>
             </div>
             <div class="scene-footer">
-              <div class="scene-legend"><span><i class="legend-points"></i> LiDAR returns</span><span><i class="legend-body"></i> Robot body reference</span><span><i class="legend-ground"></i> Local ground grid</span></div>
-              <div class="scene-coords">LOCAL FRAME · <b>{{ cloudFrame }}</b></div>
+              <div class="scene-legend"><span><i class="legend-points"></i> 雷达回波点</span><span><i class="legend-body"></i> 机器人机身参考</span><span><i class="legend-ground"></i> 局部地面网格</span></div>
+              <div class="scene-coords">局部坐标系 · <b>{{ cloudFrame }}</b></div>
             </div>
           </article>
 
           <aside class="right-column">
             <article class="panel telemetry-panel">
-              <div class="panel-header"><div><div class="panel-kicker">SENSOR TELEMETRY</div><h2>IMU & pose</h2></div><span class="panel-symbol"><Gauge :size="17"/></span></div>
+              <div class="panel-header"><div><div class="panel-kicker">传感器数据</div><h2>姿态与位置</h2></div><span class="panel-symbol"><Gauge :size="17"/></span></div>
               <div class="telemetry-block">
-                <div class="telemetry-title"><span>ORIENTATION</span><b>{{ imuRate || '—' }} Hz</b></div>
+                <div class="telemetry-title"><span>姿态角</span><b>{{ imuRate || '—' }} Hz</b></div>
                 <div class="telemetry-values">
                   <div><small>ROLL</small><strong>{{ (imuOrientation.roll*180/Math.PI).toFixed(1) }}°</strong></div>
                   <div><small>PITCH</small><strong>{{ (imuOrientation.pitch*180/Math.PI).toFixed(1) }}°</strong></div>
@@ -265,7 +280,7 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <div class="telemetry-block">
-                <div class="telemetry-title"><span>LINEAR ACCELERATION</span><b>m/s²</b></div>
+                <div class="telemetry-title"><span>线性加速度</span><b>m/s²</b></div>
                 <div class="telemetry-values">
                   <div><small>X</small><strong>{{ imuAcceleration.x.toFixed(2) }}</strong></div>
                   <div><small>Y</small><strong>{{ imuAcceleration.y.toFixed(2) }}</strong></div>
@@ -273,65 +288,65 @@ onBeforeUnmount(() => {
                 </div>
               </div>
               <div class="telemetry-block pose-block">
-                <div class="telemetry-title"><span>ODOMETRY · ODOM</span><b>20 Hz target</b></div>
+                <div class="telemetry-title"><span>里程计 · ODOM</span><b>目标频率 20 Hz</b></div>
                 <div class="pose-line"><span>X</span><strong>{{ odomPosition.x.toFixed(3) }} m</strong><span>Y</span><strong>{{ odomPosition.y.toFixed(3) }} m</strong></div>
                 <div class="pose-line"><span>YAW</span><strong>{{ yawDegrees }}°</strong><span>FRAME</span><strong>base_link</strong></div>
               </div>
             </article>
 
             <article class="panel command-panel">
-              <div class="panel-header"><div><div class="panel-kicker">SIMULATION ONLY</div><h2>High-level motion test</h2></div><span class="panel-symbol"><Bot :size="17"/></span></div>
-              <p class="command-note">Velocity commands are sent to the kinematic Gazebo adapter. No joint or gait control is involved.</p>
+              <div class="panel-header"><div><div class="panel-kicker">仅用于仿真测试</div><h2>高层运动指令测试</h2></div><span class="panel-symbol"><Bot :size="17"/></span></div>
+              <p class="command-note">速度指令发送给 Gazebo 运动学适配器；本功能不控制关节，也不生成步态。</p>
               <div class="motion-pad">
-                <button class="motion-key forward" :disabled="!adapterReady || emergencyStop" aria-label="Forward" @pointerdown.prevent="holdMotion(0.18,0)" @pointerup="stopMotion" @pointerleave="stopMotion" @pointercancel="stopMotion"><ArrowUp :size="20"/></button>
-                <button class="motion-key turn-left" :disabled="!adapterReady || emergencyStop" aria-label="Turn left" @pointerdown.prevent="holdMotion(0,0.35)" @pointerup="stopMotion" @pointerleave="stopMotion" @pointercancel="stopMotion"><ArrowLeft :size="20"/></button>
+                <button class="motion-key forward" :disabled="!adapterReady || emergencyStop" aria-label="前进" @pointerdown.prevent="holdMotion(0.18,0)" @pointerup="stopMotion" @pointerleave="stopMotion" @pointercancel="stopMotion"><ArrowUp :size="20"/></button>
+                <button class="motion-key turn-left" :disabled="!adapterReady || emergencyStop" aria-label="左转" @pointerdown.prevent="holdMotion(0,0.35)" @pointerup="stopMotion" @pointerleave="stopMotion" @pointercancel="stopMotion"><ArrowLeft :size="20"/></button>
                 <button class="motion-key stop-key" @click="stopMotion"><Square :size="14" fill="currentColor"/></button>
-                <button class="motion-key turn-right" :disabled="!adapterReady || emergencyStop" aria-label="Turn right" @pointerdown.prevent="holdMotion(0,-0.35)" @pointerup="stopMotion" @pointerleave="stopMotion" @pointercancel="stopMotion"><ArrowRight :size="20"/></button>
-                <button class="motion-key backward" :disabled="!adapterReady || emergencyStop" aria-label="Backward" @pointerdown.prevent="holdMotion(-0.18,0)" @pointerup="stopMotion" @pointerleave="stopMotion" @pointercancel="stopMotion"><ArrowDown :size="20"/></button>
+                <button class="motion-key turn-right" :disabled="!adapterReady || emergencyStop" aria-label="右转" @pointerdown.prevent="holdMotion(0,-0.35)" @pointerup="stopMotion" @pointerleave="stopMotion" @pointercancel="stopMotion"><ArrowRight :size="20"/></button>
+                <button class="motion-key backward" :disabled="!adapterReady || emergencyStop" aria-label="后退" @pointerdown.prevent="holdMotion(-0.18,0)" @pointerup="stopMotion" @pointerleave="stopMotion" @pointercancel="stopMotion"><ArrowDown :size="20"/></button>
               </div>
-              <button class="estop-button" :class="{ active: emergencyStop }" @click="toggleEmergencyStop"><ShieldAlert :size="15"/>{{ emergencyStop ? 'CLEAR SOFTWARE STOP' : 'SOFTWARE EMERGENCY STOP' }}</button>
+              <button class="estop-button" :class="{ active: emergencyStop }" @click="toggleEmergencyStop"><ShieldAlert :size="15"/>{{ emergencyStop ? '解除软件急停' : '触发软件急停' }}</button>
             </article>
           </aside>
         </section>
 
         <section class="mapping-grid">
           <article class="panel mapping-panel">
-            <div class="panel-header"><div><div class="panel-kicker">M2 · ELEVATION MAPPING <span class="live-tag" :class="{ active: mapPointData.length }"><i></i>{{ mapState }}</span></div><h2>World-frame terrain surface</h2></div><div class="scene-meta"><span>FRAME <b>{{ mapFrame }}</b></span><span>SCANS <b>{{ mapScans }}</b></span></div></div>
-            <div class="mapping-stage"><TerrainViewport :points="mapPointData" :frame-id="mapFrame" :connected="mapPointData.length > 0" view-label="MAP-FRAME ELEVATION CELLS" map-frame-view /></div>
-            <div class="scene-footer"><div class="scene-legend"><span><i class="legend-points"></i> Observed elevation cells</span><span><i class="legend-ground"></i> Map grid</span></div><div class="scene-coords">MAP FRAME · <b>{{ mapFrame }}</b></div></div>
+            <div class="panel-header"><div><div class="panel-kicker">M2 · 高程建图 <span class="live-tag" :class="{ active: mapPointData.length }"><i></i>{{ mapStateLabel }}</span></div><h2>世界坐标系高程表面</h2></div><div class="scene-meta"><span>FRAME <b>{{ mapFrame }}</b></span><span>已处理扫描 <b>{{ mapScans }}</b></span></div></div>
+            <div class="mapping-stage"><TerrainViewport :points="mapPointData" :frame-id="mapFrame" :connected="mapPointData.length > 0" view-label="地图坐标系高程栅格" map-frame-view /></div>
+            <div class="scene-footer"><div class="scene-legend"><span><i class="legend-points"></i> 已观测高程栅格</span><span><i class="legend-ground"></i> 地图网格</span></div><div class="scene-coords">地图坐标系 · <b>{{ mapFrame }}</b></div></div>
           </article>
           <aside class="panel map-stats-panel">
-            <div class="panel-header"><div><div class="panel-kicker">MAPPING STATUS</div><h2>Map coverage</h2></div><span class="panel-symbol"><Layers3 :size="17"/></span></div>
-            <div class="map-stat"><span>Observed cells</span><strong>{{ mapObservedCells.toLocaleString() }}</strong></div>
-            <div class="map-stat"><span>Unknown cells</span><strong>{{ mapUnknownCells.toLocaleString() }}</strong></div>
-            <div class="map-stat"><span>Integrated points</span><strong>{{ mapTotalPoints.toLocaleString() }}</strong></div>
-            <div class="map-stat"><span>Processed scans</span><strong>{{ mapScans.toLocaleString() }}</strong></div>
-            <div class="map-status-note">{{ mapPointData.length ? 'Elevation map is being received from the ROS 2 mapper.' : 'Start the M2 elevation mapper to build a world-frame surface.' }}</div>
-            <div class="map-status-foot">Odometry-assisted mapping in simulation · not a LiDAR-inertial SLAM estimate</div>
+            <div class="panel-header"><div><div class="panel-kicker">建图状态</div><h2>地图覆盖情况</h2></div><span class="panel-symbol"><Layers3 :size="17"/></span></div>
+            <div class="map-stat"><span>已观测栅格</span><strong>{{ mapObservedCells.toLocaleString() }}</strong></div>
+            <div class="map-stat"><span>未知栅格</span><strong>{{ mapUnknownCells.toLocaleString() }}</strong></div>
+            <div class="map-stat"><span>累计融合点数</span><strong>{{ mapTotalPoints.toLocaleString() }}</strong></div>
+            <div class="map-stat"><span>已处理扫描数</span><strong>{{ mapScans.toLocaleString() }}</strong></div>
+            <div class="map-status-note">{{ mapPointData.length ? '正在接收 ROS 2 建图节点发布的高程地图。' : '请先启动 M2 高程建图节点，再开始生成地图。' }}</div>
+            <div class="map-status-foot">当前为仿真里程计辅助建图，并非真实激光惯性 SLAM 结果。</div>
           </aside>
         </section>
 
         <section class="bottom-grid">
           <article class="panel pipeline-panel">
-            <div class="panel-header"><div><div class="panel-kicker">M1 / M2 DATA PATH</div><h2>Sensor-to-console status</h2></div><span class="panel-symbol"><Cable :size="17"/></span></div>
+            <div class="panel-header"><div><div class="panel-kicker">M1 / M2 数据链路</div><h2>传感器到控制台的数据状态</h2></div><span class="panel-symbol"><Cable :size="17"/></span></div>
             <div class="pipeline-list">
-              <div class="pipeline-row"><span class="pipeline-icon"><Radio :size="15"/></span><div><strong>Gazebo LiDAR bridge</strong><small>/terranav/lidar/points/points · sensor_msgs/PointCloud2</small></div><b :class="{ good: pointData.length }">{{ pointData.length ? 'RECEIVING' : 'WAITING' }}</b></div>
-              <div class="pipeline-row"><span class="pipeline-icon"><Activity :size="15"/></span><div><strong>Gazebo IMU bridge</strong><small>/terranav/imu · sensor_msgs/Imu</small></div><b :class="{ good: lastImu !== '—' }">{{ lastImu !== '—' ? 'RECEIVING' : 'WAITING' }}</b></div>
-              <div class="pipeline-row"><span class="pipeline-icon"><Route :size="15"/></span><div><strong>Odometry & TF</strong><small>/terranav/odom · odom → base_link</small></div><b :class="{ good: adapterReady }">{{ adapterReady ? 'ACTIVE' : 'WAITING' }}</b></div>
-              <div class="pipeline-row"><span class="pipeline-icon"><Wifi :size="15"/></span><div><strong>Browser WebSocket</strong><small>{{ rosUrl }}</small></div><b :class="{ good: connection==='connected' }">{{ connection.toUpperCase() }}</b></div>
+              <div class="pipeline-row"><span class="pipeline-icon"><Radio :size="15"/></span><div><strong>Gazebo 激光雷达桥接</strong><small>/terranav/lidar/points/points · sensor_msgs/PointCloud2</small></div><b :class="{ good: pointData.length }">{{ pointData.length ? '接收中' : 'WAITING' }}</b></div>
+              <div class="pipeline-row"><span class="pipeline-icon"><Activity :size="15"/></span><div><strong>Gazebo 惯性测量单元桥接</strong><small>/terranav/imu · sensor_msgs/Imu</small></div><b :class="{ good: lastImu !== '—' }">{{ lastImu !== '—' ? 'RECEIVING' : 'WAITING' }}</b></div>
+              <div class="pipeline-row"><span class="pipeline-icon"><Route :size="15"/></span><div><strong>里程计与 TF 坐标变换</strong><small>/terranav/odom · odom → base_link</small></div><b :class="{ good: adapterReady }">{{ adapterReady ? '运行中' : 'WAITING' }}</b></div>
+              <div class="pipeline-row"><span class="pipeline-icon"><Wifi :size="15"/></span><div><strong>浏览器 WebSocket 连接</strong><small>{{ rosUrl }}</small></div><b :class="{ good: connection==='connected' }">{{ connection.toUpperCase() }}</b></div>
             </div>
           </article>
           <article class="panel runtime-panel">
-            <div class="panel-header"><div><div class="panel-kicker">RUNTIME DIAGNOSTICS</div><h2>Adapter & safety</h2></div><span class="panel-symbol"><ShieldCheck :size="17"/></span></div>
-            <div class="runtime-status"><span class="runtime-led" :class="{ ready: adapterReady }"></span><div><strong>{{ adapterStatus }}</strong><small>Motion adapter reported status</small></div></div>
-            <div class="runtime-info"><span>Last LiDAR frame</span><b>{{ lastCloud }}</b></div>
-            <div class="runtime-info"><span>Last IMU sample</span><b>{{ lastImu }}</b></div>
-            <div class="runtime-info"><span>Software stop</span><b :class="{ danger: emergencyStop }">{{ emergencyStop ? 'ACTIVE' : 'CLEAR' }}</b></div>
-            <p class="runtime-warning"><ShieldCheck :size="14"/> The kinematic adapter is for navigation integration only; it does not validate physical stair climbing or gait stability.</p>
+            <div class="panel-header"><div><div class="panel-kicker">运行诊断</div><h2>运动适配器与安全</h2></div><span class="panel-symbol"><ShieldCheck :size="17"/></span></div>
+            <div class="runtime-status"><span class="runtime-led" :class="{ ready: adapterReady }"></span><div><strong>{{ adapterStatusLabel }}</strong><small>运动适配器上报的运行状态</small></div></div>
+            <div class="runtime-info"><span>最近一次雷达数据</span><b>{{ lastCloud }}</b></div>
+            <div class="runtime-info"><span>最近一次 IMU 数据</span><b>{{ lastImu }}</b></div>
+            <div class="runtime-info"><span>软件急停</span><b :class="{ danger: emergencyStop }">{{ emergencyStop ? 'ACTIVE' : '未触发' }}</b></div>
+            <p class="runtime-warning"><ShieldCheck :size="14"/> 运动学适配器仅用于验证导航接口，不能用于证明真实机器狗的步态稳定性或上下台阶能力。</p>
           </article>
         </section>
 
-        <footer class="page-footer"><span>© 2026 TERRANAV STUDIO <i></i> M2 DEVELOPMENT BUILD</span><span><span class="footer-led" :class="{ online: connection==='connected' }"></span>{{ connection==='connected' ? 'ROS BRIDGE CONNECTED' : 'WAITING FOR ROS BRIDGE' }} <b>·</b> {{ timeLabel }}</span></footer>
+        <footer class="page-footer"><span>© 2026 TERRANAV STUDIO <i></i> M2 开发版本</span><span><span class="footer-led" :class="{ online: connection==='connected' }"></span>{{ connection==='connected' ? 'ROS 通信桥已连接' : '等待 ROS 通信桥连接' }} <b>·</b> {{ timeLabel }}</span></footer>
       </div>
     </main>
   </div>
