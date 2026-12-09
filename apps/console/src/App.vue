@@ -47,12 +47,13 @@ const connectionLabel = computed(() => ({
 const connectionColor = computed(() => connection.value === 'connected'
   ? 'online' : connection.value === 'connecting' ? 'pending' : 'offline')
 const adapterReady = computed(() => adapterStatus.value === 'KINEMATIC_SIMULATION_READY')
-const adapterStatusLabel = computed(() => ({
+const adapterStatusLabels: Record<string, string> = {
   KINEMATIC_SIMULATION_READY: '运动仿真适配器已就绪',
   WAITING_FOR_GAZEBO_SET_POSE: '等待 Gazebo 位姿服务',
   NO_ADAPTER_DATA: '尚未收到适配器状态',
-}[adapterStatus.value] || adapterStatus.value))
-const mapStateLabel = computed(() => ({
+}
+const adapterStatusLabel = computed(() => adapterStatusLabels[adapterStatus.value] || adapterStatus.value)
+const mapStateLabels: Record<string, string> = {
   WAITING_FOR_MAPPER: '等待启动建图节点',
   WAITING_FOR_POINT_CLOUD: '等待激光点云',
   WAITING_FOR_TF: '等待坐标变换',
@@ -61,7 +62,8 @@ const mapStateLabel = computed(() => ({
   MAP_SAVED: '地图已保存',
   MAP_LOADED: '地图已载入',
   INVALID_STATUS: '建图状态数据异常',
-}[mapState.value] || mapState.value))
+}
+const mapStateLabel = computed(() => mapStateLabels[mapState.value] || mapState.value)
 const yawDegrees = computed(() => (odomPosition.value.yaw * 180 / Math.PI).toFixed(1))
 const timeLabel = computed(() => now.value.toLocaleTimeString('zh-CN', { hour12: false }))
 
