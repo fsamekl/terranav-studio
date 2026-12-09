@@ -1,5 +1,4 @@
-"""Start the M1 Gazebo robot, sensor bridges, kinematic shim and rosbridge."""
-
+"""Start the M1 Gazebo robot, selected world, sensor bridges and rosbridge."""
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument, IncludeLaunchDescription
 from launch.conditions import IfCondition
@@ -11,6 +10,7 @@ from launch_ros.substitutions import FindPackageShare
 
 def generate_launch_description():
     start_rosbridge = LaunchConfiguration("start_rosbridge")
+    world_name = LaunchConfiguration("world")
     description_launch = PathJoinSubstitution([
         FindPackageShare("terranav_description"), "launch", "simulation.launch.py"
     ])
@@ -20,10 +20,17 @@ def generate_launch_description():
 
     return LaunchDescription([
         DeclareLaunchArgument(
+            "world", default_value="warehouse",
+            description="Simulation world: warehouse, library or terrain_test.",
+        ),
+        DeclareLaunchArgument(
             "start_rosbridge", default_value="true",
             description="Start rosbridge WebSocket server on port 9090.",
         ),
-        IncludeLaunchDescription(PythonLaunchDescriptionSource(description_launch)),
+        IncludeLaunchDescription(
+            PythonLaunchDescriptionSource(description_launch),
+            launch_arguments={"world": world_name}.items(),
+        ),
         Node(
             package="ros_gz_bridge", executable="parameter_bridge", name="clock_bridge",
             arguments=["/clock@rosgraph_msgs/msg/Clock[ignition.msgs.Clock"],
@@ -43,14 +50,14 @@ def generate_launch_description():
         ),
         Node(
             package="ros_gz_bridge", executable="parameter_bridge", name="set_pose_bridge",
-            arguments=["/world/terranav_test/set_pose@ros_gz_interfaces/srv/SetEntityPose"],
+            arguments=[["/world/", world_name, "/set_pose@ros_gz_interfaces/srv/SetEntityPose"]],
             output="screen",
         ),
         Node(
             package="terrain_nav_control", executable="kinematic_sim_adapter",
             name="kinematic_sim_adapter",
             parameters=[{
-                "use_sim_time": True, "world_name": "terranav_test",
+                "use_sim_time": True, "world_name": world_name,
                 "entity_name": "terranav_quad", "initial_z": 0.62,
                 "max_linear_speed": 0.35, "max_yaw_rate": 0.60,
                 "command_timeout_sec": 0.50, "publish_rate_hz": 20.0,

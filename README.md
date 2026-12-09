@@ -2,7 +2,7 @@
 
 **3D SLAM · Terrain Understanding · 3D Surface Navigation · Robotics Console**
 
-TerraNav Studio is a modular robotics engineering platform for building, visualizing, testing and evaluating terrain-aware navigation for legged ground robots. The first simulator baseline is a replaceable quadruped model in Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress.
+TerraNav Studio is a modular robotics engineering platform for building, visualizing, testing and evaluating terrain-aware navigation for legged ground robots. The simulator baseline is a replaceable quadruped model in Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress, with warehouse and library sample worlds.
 
 > Current development state: M1.1 and M1.2 have been exercised locally. M1.3–M1.5 passed repository CI; local end-to-end acceptance is tracked in docs/M1_ACCEPTANCE.md. M2 adds an odometry/SLAM-backend-agnostic elevation mapper; true LiDAR-inertial SLAM still requires a hardware/backend acceptance run.
 
@@ -53,7 +53,8 @@ Start Gazebo, bridges, high-level kinematic simulation adapter and rosbridge:
 
 ```bash
 cd ~/Desktop/terranav-studio
-./scripts/start_m1_simulation.sh
+./scripts/start_m1_simulation.sh warehouse  # 工厂仓储场景（默认）
+# 或：./scripts/start_m1_simulation.sh library  # 图书馆场景
 ```
 
 The kinematic adapter consumes `/terranav/cmd_vel` and applies body pose updates through Gazebo `SetEntityPose`. It has a speed limit, command timeout and software stop input. **It is not a physical locomotion simulation:** no gait, joint actuation, foothold contact or stair-climbing physics is modelled.
@@ -125,3 +126,10 @@ rosbridge is a local development bridge, not an authenticated production API. Do
 ## Roadmap
 
 See [docs/roadmap.md](docs/roadmap.md). M2 is LiDAR-inertial SLAM and elevation mapping; M3 is terrain traversability and XYZ surface planning.
+
+
+## Sample scenes and Mid-360 simulation
+
+Choose `./scripts/start_m1_simulation.sh warehouse` or `./scripts/start_m1_simulation.sh library` to start a mapping environment. The original small world remains available as `terrain_test`. See [scene and Mid-360 guide](docs/simulation_scenes_and_mid360.md) for details and limitations.
+
+The console is Chinese-first. The Data & Bags item is a reserved roadmap entry; rosbag2 import/replay is not implemented in this milestone.

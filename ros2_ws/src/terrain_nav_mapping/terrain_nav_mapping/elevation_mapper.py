@@ -21,7 +21,7 @@ from std_msgs.msg import Header, String
 from std_srvs.srv import Trigger
 from tf2_ros import Buffer, TransformException, TransformListener
 
-from terrain_nav_core import ElevationMapAccumulator
+from terrain_nav_core import ElevationMapAccumulator, xyz_from_read_points
 
 
 def transform_xyz(points: np.ndarray, translation: np.ndarray, quaternion: np.ndarray) -> np.ndarray:
@@ -113,7 +113,7 @@ class ElevationMapper(Node):
             raw_points = point_cloud2.read_points(
                 message, field_names=("x", "y", "z"), skip_nans=True
             )
-            points = np.asarray(list(raw_points), dtype=np.float64).reshape((-1, 3))
+            points = xyz_from_read_points(raw_points)
             if points.size == 0:
                 return
             stamp = Time.from_msg(message.header.stamp)

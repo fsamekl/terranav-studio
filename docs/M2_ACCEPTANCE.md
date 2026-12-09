@@ -20,7 +20,7 @@ colcon build --symlink-install --packages-up-to terrain_nav_mapping
 source install/setup.bash
 ```
 
-Start the M1 simulation in one terminal, then in another:
+Start one selectable sample world in a terminal (see [scene guide](simulation_scenes_and_mid360.md)), then start mapping in another:
 ```bash
 source /opt/ros/humble/setup.bash
 source ~/Desktop/terranav-studio/ros2_ws/install/setup.bash
@@ -53,3 +53,8 @@ the real robot until a FAST-LIO2 or GLIM backend is built and run with the targe
 LiDAR/IMU, calibrated time offset and extrinsics, deskewed scans, stable map-frame
 trajectory, and repeatable loop/route map evaluation. No FAST-LIO2 result is
 claimed by CI or by the Gazebo kinematic simulation.
+
+
+## PointCloud2 compatibility regression
+
+The mapper normalizes both Humble's NumPy structured-array output from `sensor_msgs_py.point_cloud2.read_points` and iterable XYZ tuples. A regression test covers the structured `x/y/z` layout seen in the runtime error.
