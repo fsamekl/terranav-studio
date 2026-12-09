@@ -266,3 +266,11 @@ button { font: inherit; }
   .scene-legend span { font-size: 7px; }
   .page-footer { flex-direction: column; }
 }
+
+/* Chinese-first scenario hint and reserved roadmap entry */
+.scenario-hint { display: flex; align-items: center; gap: 9px; margin-top: 12px; color: #7c899d; font-size: 10px; }
+.scenario-hint strong { color: #3478f6; font-weight: 700; }
+.nav-item.planned { cursor: default; color: #98a3b2; }
+.nav-item.planned:hover { color: #98a3b2; background: transparent; }
+.planned-tag { margin-left: auto; padding: 2px 5px; border-radius: 5px; color: #8793a5; background: #f2f4f7; font-size: 8px; font-style: normal; }
+@media (max-width: 620px) { .scenario-hint { align-items: flex-start; flex-direction: column; gap: 3px; } }
