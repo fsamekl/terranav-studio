@@ -52,3 +52,8 @@ logs/
 run_artifacts/
 experiments/output/
 *.log
+
+# Downloaded third-party Fuel assets and runtime bags (not redistributed in Git)
+assets/fuel_models/*
+!assets/fuel_models/.gitkeep
+data/bags/

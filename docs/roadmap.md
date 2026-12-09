@@ -26,8 +26,11 @@
 - [x] Validate fixed transforms from `base_link` to both sensor links.
 - [x] Verify measured rates: LiDAR approximately 10 Hz; IMU approximately 200 Hz.
 - [x] Add warehouse and library Gazebo Fortress sample worlds.
+- [x] Replace the main warehouse racks/pallet stacks and library bookcases with locally cached Gazebo Fuel model references.
+- [ ] Validate downloaded model assets, collision geometry and rendering on the target Fortress machine.
 - [x] Add a Mid-360-like GPU LiDAR profile (field-of-view/range/rate approximation only).
-- [ ] Add repeatable rosbag2 record/replay acceptance.
+- [x] Add repeatable rosbag2 record/replay helper scripts and documented topic set.
+- [ ] Run record/replay acceptance on the target Ubuntu 22.04 + Humble machine.
 
 **Simulation profile:** the Mid-360-like sensor uses a 500 × 40 angular raster, 360° × 59° FOV, 10 Hz and 40 m range. It is not a Livox non-repetitive scan emulator; see [simulation guide](simulation_scenes_and_mid360.md).
 
@@ -44,7 +47,8 @@
 - [x] Add a combined simulation launch entry for Gazebo, sensor bridges, clock and motion adapter.
 - [x] Publish an adapter odometry estimate and `odom → base_link` TF.
 - [ ] Verify end-to-end TF tree and timestamps after combined launch.
-- [ ] Record and replay a short sensor/odometry rosbag.
+- [x] Add repeatable record/replay scripts for sensor/odometry topics.
+- [ ] Record and replay a short sensor/odometry rosbag on the target machine.
 
 ### M1.5 Web console connection
 - [x] Add rosbridge WebSocket client to the Vue console.
