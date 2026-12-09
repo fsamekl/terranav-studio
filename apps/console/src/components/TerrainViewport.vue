@@ -7,6 +7,8 @@ const props = defineProps<{
   points: Float32Array
   frameId: string
   connected: boolean
+  viewLabel?: string
+  mapFrameView?: boolean
 }>()
 
 const host = ref<HTMLDivElement | null>(null)
@@ -95,8 +97,8 @@ function render(): void {
 onMounted(() => {
   if (!host.value) return
   scene = new THREE.Scene()
-  scene.background = new THREE.Color('#09131d')
-  scene.fog = new THREE.Fog('#09131d', 16, 48)
+  scene.background = new THREE.Color('#f4f7fb')
+  scene.fog = new THREE.Fog('#f4f7fb', 22, 60)
   camera = new THREE.PerspectiveCamera(48, 1, 0.05, 100)
   camera.position.set(7.5, 5.5, 8.5)
 
@@ -107,15 +109,15 @@ onMounted(() => {
   renderer.toneMappingExposure = 1.1
   host.value.appendChild(renderer.domElement)
 
-  scene.add(new THREE.HemisphereLight('#d7e8ef', '#192a35', 1.9))
-  const key = new THREE.DirectionalLight('#fff0d8', 2.1)
+  scene.add(new THREE.HemisphereLight('#ffffff', '#dbe4ef', 2.1))
+  const key = new THREE.DirectionalLight('#ffffff', 2.2)
   key.position.set(-6, 10, 7)
   scene.add(key)
-  const fill = new THREE.DirectionalLight('#60a9c5', 0.8)
+  const fill = new THREE.DirectionalLight('#9bbce8', 0.7)
   fill.position.set(6, 4, -8)
   scene.add(fill)
 
-  const grid = new THREE.GridHelper(40, 40, '#456775', '#243d4b')
+  const grid = new THREE.GridHelper(40, 40, '#a8b8ca', '#dce4ed')
   grid.position.y = props.mapFrameView ? 0 : -0.49
   const gridMaterials = Array.isArray(grid.material) ? grid.material : [grid.material]
   gridMaterials.forEach((material) => { material.transparent = true; material.opacity = 0.38 })
@@ -176,7 +178,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div ref="host" class="terrain-canvas" aria-label="Live ROS 2 LiDAR point cloud">
-    <div class="viewport-label"><span class="axis-dot"></span> SENSOR-LOCAL POINT CLOUD · {{ frameId }}</div>
+    <div class="viewport-label"><span class="axis-dot"></span> SENSOR-LOCAL POINT CLOUD · {{ viewLabel || 'SENSOR-LOCAL POINT CLOUD' }} · {{ frameId }}</div>
     <div v-if="!points.length" class="viewport-empty">
       <div class="empty-radar"><span></span><i></i></div>
       <strong>{{ connected ? 'WAITING FOR POINT CLOUD' : 'ROS BRIDGE DISCONNECTED' }}</strong>
