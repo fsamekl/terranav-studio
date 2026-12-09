@@ -11,6 +11,10 @@ from launch_ros.substitutions import FindPackageShare
 def generate_launch_description():
     start_rosbridge = LaunchConfiguration("start_rosbridge")
     world_name = LaunchConfiguration("world")
+    world_file = LaunchConfiguration("world_file")
+    default_world_file = PathJoinSubstitution([
+        FindPackageShare("terranav_description"), "worlds", [world_name, ".sdf"]
+    ])
     description_launch = PathJoinSubstitution([
         FindPackageShare("terranav_description"), "launch", "simulation.launch.py"
     ])
@@ -21,7 +25,11 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             "world", default_value="warehouse",
-            description="Simulation world: warehouse, library or terrain_test.",
+            description="Simulation world: warehouse, library, terrain_test or urban_circuit_02.",
+        ),
+        DeclareLaunchArgument(
+            "world_file", default_value=default_world_file,
+            description="Optional absolute path to an external SDF world file.",
         ),
         DeclareLaunchArgument(
             "start_rosbridge", default_value="true",
@@ -29,7 +37,7 @@ def generate_launch_description():
         ),
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(description_launch),
-            launch_arguments={"world": world_name}.items(),
+            launch_arguments={"world": world_name, "world_file": world_file}.items(),
         ),
         Node(
             package="ros_gz_bridge", executable="parameter_bridge", name="clock_bridge",
