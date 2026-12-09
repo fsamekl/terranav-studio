@@ -25,9 +25,11 @@
 - [x] Validate LiDAR frame `lidar_link` and IMU frame `imu_link`.
 - [x] Validate fixed transforms from `base_link` to both sensor links.
 - [x] Verify measured rates: LiDAR approximately 10 Hz; IMU approximately 200 Hz.
+- [x] Add warehouse and library Gazebo Fortress sample worlds.
+- [x] Add a Mid-360-like GPU LiDAR profile (field-of-view/range/rate approximation only).
 - [ ] Add repeatable rosbag2 record/replay acceptance.
 
-**Observed on development PC:** PointCloud2 is 720 × 16 (11,520 points per message) with XYZ/intensity/ring fields. This Gazebo GPU LiDAR is not a Livox Mid-360 non-repetitive scan emulator.
+**Simulation profile:** the Mid-360-like sensor uses a 500 × 40 angular raster, 360° × 59° FOV, 10 Hz and 40 m range. It is not a Livox non-repetitive scan emulator; see [simulation guide](simulation_scenes_and_mid360.md).
 
 ### M1.3 Robot-neutral high-level motion interface
 - [x] Define `/terranav/cmd_vel` using `geometry_msgs/msg/Twist`.
@@ -62,6 +64,7 @@
 - [x] Save/load compressed map artifacts with frame and geometry metadata.
 - [x] Add the light console map-coverage panel and live map-frame surface visualization.
 - [ ] Integrate and validate FAST-LIO2 or GLIM on the target LiDAR/IMU; verify extrinsics, clock alignment, deskew and loop/route consistency.
+- [ ] Evaluate a Fortress-compatible Livox non-repetitive beam-pattern simulator and driver-compatible point-time output.
 
 **Software acceptance:** the mapper can be exercised with M1 odometry and produces persistent map-frame elevation products. **Hardware SLAM acceptance remains open** until a real LiDAR-inertial backend is calibrated and validated. See [M2 acceptance](M2_ACCEPTANCE.md).
 
@@ -85,7 +88,7 @@
 
 ## M5 — Data, experiments and evaluation
 
-- rosbag browser and replay controls.
+- [ ] rosbag2 import, browser and replay controls (reserved interface; not implemented yet).
 - Repeatable experiment definitions and configuration snapshots.
 - Metrics: route success, path length, planning latency, risk exposure, tracking error, stop/replan events.
 - Export reports and compare runs.
