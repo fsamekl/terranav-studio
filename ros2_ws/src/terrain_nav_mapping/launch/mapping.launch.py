@@ -11,8 +11,11 @@ def generate_launch_description():
         DeclareLaunchArgument("odom_topic", default_value="/terranav/odom"),
         DeclareLaunchArgument("map_frame", default_value="odom"),
         DeclareLaunchArgument("resolution", default_value="0.10"),
-        DeclareLaunchArgument("map_width", default_value="20.0"),
-        DeclareLaunchArgument("map_height", default_value="20.0"),
+        DeclareLaunchArgument("map_width", default_value="40.0"),
+        DeclareLaunchArgument("map_height", default_value="30.0"),
+        DeclareLaunchArgument("origin_x", default_value="-20.0"),
+        DeclareLaunchArgument("origin_y", default_value="-15.0"),
+        DeclareLaunchArgument("map_height", default_value="30.0"),
         Node(
             package="terrain_nav_mapping",
             executable="elevation_mapper",
@@ -25,6 +28,8 @@ def generate_launch_description():
                 "resolution": LaunchConfiguration("resolution"),
                 "map_width": LaunchConfiguration("map_width"),
                 "map_height": LaunchConfiguration("map_height"),
+                "origin_x": LaunchConfiguration("origin_x"),
+                "origin_y": LaunchConfiguration("origin_y"),
             }],
         ),
     ])
