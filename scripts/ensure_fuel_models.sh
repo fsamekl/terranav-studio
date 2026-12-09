@@ -10,13 +10,11 @@ case "$SCENE" in
   all) MODELS=(Forklift aws_robomaker_warehouse_ShelfF_01 Pallet_Standard Bookshelf) ;;
   *) echo "Usage: $0 [warehouse|library|all]" >&2; exit 2 ;;
 esac
+FUEL=()
 if command -v ign >/dev/null 2>&1 && ign fuel --help >/dev/null 2>&1; then
   FUEL=(ign fuel)
 elif command -v gz >/dev/null 2>&1 && gz fuel --help >/dev/null 2>&1; then
   FUEL=(gz fuel)
-else
-  echo "未找到 Fuel CLI。请安装与 Gazebo Fortress 配套的 ign-fuel-tools。" >&2
-  exit 1
 fi
 find_cached_model() {
   local name="$1" root candidate
@@ -30,10 +28,19 @@ find_cached_model() {
 for model in "${MODELS[@]}"; do
   target="$ASSET_ROOT/$model"
   if [[ -f "$target/model.sdf" ]]; then echo "[Fuel] 已缓存：$model"; continue; fi
-  url="https://fuel.gazebosim.org/1.0/OpenRobotics/models/$model"
-  echo "[Fuel] 下载 $url"
-  "${FUEL[@]}" download -u "$url" -v 4
-  downloaded="$(find_cached_model "$model" || true)"
+  cached="$(find_cached_model "$model" || true)"
+  if [[ -n "$cached" && -f "$cached/model.sdf" ]]; then
+    downloaded="$cached"
+  else
+    if [[ ${#FUEL[@]} -eq 0 ]]; then
+      echo "缺少 $model，且未找到 ign fuel / gz fuel CLI。请安装 Fortress Fuel 工具或手动下载模型。" >&2
+      exit 1
+    fi
+    url="https://fuel.gazebosim.org/1.0/OpenRobotics/models/$model"
+    echo "[Fuel] 下载 $url"
+    "${FUEL[@]}" download -u "$url" -v 4
+    downloaded="$(find_cached_model "$model" || true)"
+  fi
   if [[ -z "$downloaded" || ! -f "$downloaded/model.sdf" ]]; then
     echo "下载结束，但未在标准 Fuel 缓存目录找到 $model/model.sdf。" >&2
     exit 1
