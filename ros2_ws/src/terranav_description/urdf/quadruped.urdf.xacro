@@ -78,7 +78,7 @@
   <joint name="lidar_mount_joint" type="fixed">
     <parent link="base_link"/>
     <child link="lidar_link"/>
-    <origin xyz="0.04 0 0.115"/>
+    <origin xyz="0.04 0 0.115" rpy="0 0.392699 0"/>
   </joint>
 
   <!-- IMU（保持原有 link 名称、挂载位置与传感器配置不变） -->
@@ -210,9 +210,9 @@
   <xacro:leg prefix="rear_left" x="-0.23" y="0.16"/>
   <xacro:leg prefix="rear_right" x="-0.23" y="-0.16"/>
 
-  <!-- Gazebo GPU 3D LiDAR -->
+  <!-- Mid-360-like Gazebo Fortress GPU LiDAR approximation; fixed raster, not Livox non-repetitive scan. -->
   <gazebo reference="lidar_link">
-    <sensor name="terranav_gpu_lidar" type="gpu_lidar">
+    <sensor name="terranav_mid360_gpu_lidar" type="gpu_lidar">
       <pose>0 0 0 0 0 0</pose>
       <topic>/terranav/lidar/points</topic>
       <update_rate>10</update_rate>
@@ -222,24 +222,25 @@
       <lidar>
         <scan>
           <horizontal>
-            <samples>720</samples>
+            <samples>500</samples>
             <resolution>1</resolution>
             <min_angle>-3.1415926</min_angle>
             <max_angle>3.1415926</max_angle>
           </horizontal>
 
           <vertical>
-            <samples>16</samples>
+            <samples>40</samples>
             <resolution>1</resolution>
-            <min_angle>-0.261799</min_angle>
-            <max_angle>0.261799</max_angle>
+            <min_angle>-0.122173</min_angle>
+            <max_angle>0.907571</max_angle>
           </vertical>
         </scan>
 
         <range>
           <min>0.1</min>
-          <max>30.0</max>
+          <max>40.0</max>
           <resolution>0.01</resolution>
+          <noise><type>gaussian</type><mean>0.0</mean><stddev>0.01</stddev></noise>
         </range>
       </lidar>
     </sensor>
