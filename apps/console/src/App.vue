@@ -28,7 +28,7 @@ const imuRate = ref(0)
 const odomPosition = ref({ x: 0, y: 0, yaw: 0 })
 const imuOrientation = ref({ roll: 0, pitch: 0, yaw: 0 })
 const imuAcceleration = ref({ x: 0, y: 0, z: 0 })
-const adapterStatus = ref('NO_运动适配器_DATA')
+const adapterStatus = ref('NO_ADAPTER_DATA')
 const lastCloud = ref('—')
 const lastImu = ref('—')
 const emergencyStop = ref(false)
@@ -46,10 +46,10 @@ const connectionLabel = computed(() => ({
 }[connection.value]))
 const connectionColor = computed(() => connection.value === 'connected'
   ? 'online' : connection.value === 'connecting' ? 'pending' : 'offline')
-const adapterReady = computed(() => adapterStatus.value === 'KINEMATIC_SIMULATION_就绪')
+const adapterReady = computed(() => adapterStatus.value === 'KINEMATIC_SIMULATION_READY')
 const adapterStatusLabel = computed(() => ({
   KINEMATIC_SIMULATION_READY: '运动仿真适配器已就绪',
-  等待数据_FOR_GAZEBO_SET_POSE: '等待 Gazebo 位姿服务',
+  WAITING_FOR_GAZEBO_SET_POSE: '等待 Gazebo 位姿服务',
   NO_ADAPTER_DATA: '尚未收到适配器状态',
 }[adapterStatus.value] || adapterStatus.value))
 const mapStateLabel = computed(() => ({
@@ -180,11 +180,11 @@ onBeforeUnmount(() => {
     <aside class="sidebar">
       <div class="brand-lockup">
         <div class="brand-mark"><Waypoints :size="22" /></div>
-        <div class="brand-copy"><strong>TERRA<span>NAV</span></strong><small>ROBOTICS STUDIO <b>0.2</b></small></div>
+        <div class="brand-copy"><strong>TERRA<span>NAV</span></strong><small>机器人开发平台 <b>0.2</b></small></div>
       </div>
       <div class="workspace-switcher">
         <div class="workspace-avatar">TN</div>
-        <div class="workspace-meta"><strong>TerraNav Development</strong><small>ROS 2 Humble · Gazebo Fortress</small></div>
+        <div class="workspace-meta"><strong>TerraNav 开发环境</strong><small>ROS 2 Humble · Gazebo Fortress</small></div>
       </div>
       <nav class="side-nav">
         <div class="nav-label">工作区</div>
@@ -200,9 +200,9 @@ onBeforeUnmount(() => {
       <div class="sidebar-bottom">
         <div class="system-health-card">
           <div class="health-heading"><i :class="['pulse-dot', connectionColor]"></i><span>ROS 通信桥</span><b>{{ connectionLabel }}</b></div>
-          <div class="health-row"><span>ADAPTER</span><strong>{{ adapterReady ? '仿真已就绪' : '等待中' }}</strong></div>
+          <div class="health-row"><span>运动适配器</span><strong>{{ adapterReady ? '仿真已就绪' : '等待中' }}</strong></div>
           <div class="health-row"><span>激光点云</span><strong>{{ pointData.length ? '数据流正常' : '暂无数据' }}</strong></div>
-          <div class="health-row"><span>IMU</span><strong>{{ lastImu !== '—' ? 'Streaming' : 'No data' }}</strong></div>
+          <div class="health-row"><span>IMU</span><strong>{{ lastImu !== '—' ? '数据流正常' : '暂无数据' }}</strong></div>
           <div class="health-foot">WebSocket · {{ rosUrl }}</div>
         </div>
         <div class="user-card"><div class="user-avatar">TN</div><div><strong>本地工作区</strong><small>本地开发环境</small></div></div>
@@ -243,19 +243,19 @@ onBeforeUnmount(() => {
           <div class="status-item">
             <span class="status-icon blue"><Activity :size="17"/></span>
             <div><small>IMU</small><strong>{{ imuRate || '—' }} Hz</strong></div>
-            <span class="status-badge" :class="lastImu !== '—' ? 'online' : 'offline'">{{ lastImu !== '—' ? 'LIVE' : 'IDLE' }}</span>
+            <span class="status-badge" :class="lastImu !== '—' ? 'online' : 'offline'">{{ lastImu !== '—' ? '实时' : '空闲' }}</span>
           </div>
           <div class="status-item">
             <span class="status-icon violet"><Bot :size="17"/></span>
             <div><small>运动适配器</small><strong>{{ adapterReady ? '运动学仿真' : '等待 Gazebo' }}</strong></div>
-            <span class="status-badge" :class="adapterReady ? 'online' : 'pending'">{{ adapterReady ? 'READY' : 'WAIT' }}</span>
+            <span class="status-badge" :class="adapterReady ? 'online' : 'pending'">{{ adapterReady ? '就绪' : '等待' }}</span>
           </div>
         </section>
 
         <section class="main-grid">
           <article class="panel scene-panel">
             <div class="panel-header">
-              <div><div class="panel-kicker">实时点云 <span class="live-tag" :class="{ active: pointData.length }"><i></i>{{ pointData.length ? '接收中' : 'WAITING' }}</span></div><h2>激光雷达视角</h2></div>
+              <div><div class="panel-kicker">实时点云 <span class="live-tag" :class="{ active: pointData.length }"><i></i>{{ pointData.length ? '接收中' : '等待数据' }}</span></div><h2>激光雷达视角</h2></div>
               <div class="scene-meta"><span>坐标系 <b>{{ cloudFrame }}</b></span><span>显示参考 <b>机身坐标系</b></span></div>
             </div>
             <div class="scene-stage">
@@ -290,7 +290,7 @@ onBeforeUnmount(() => {
               <div class="telemetry-block pose-block">
                 <div class="telemetry-title"><span>里程计 · ODOM</span><b>目标频率 20 Hz</b></div>
                 <div class="pose-line"><span>X</span><strong>{{ odomPosition.x.toFixed(3) }} m</strong><span>Y</span><strong>{{ odomPosition.y.toFixed(3) }} m</strong></div>
-                <div class="pose-line"><span>YAW</span><strong>{{ yawDegrees }}°</strong><span>FRAME</span><strong>base_link</strong></div>
+                <div class="pose-line"><span>YAW</span><strong>{{ yawDegrees }}°</strong><span>坐标系</span><strong>base_link</strong></div>
               </div>
             </article>
 
@@ -311,7 +311,7 @@ onBeforeUnmount(() => {
 
         <section class="mapping-grid">
           <article class="panel mapping-panel">
-            <div class="panel-header"><div><div class="panel-kicker">M2 · 高程建图 <span class="live-tag" :class="{ active: mapPointData.length }"><i></i>{{ mapStateLabel }}</span></div><h2>世界坐标系高程表面</h2></div><div class="scene-meta"><span>FRAME <b>{{ mapFrame }}</b></span><span>已处理扫描 <b>{{ mapScans }}</b></span></div></div>
+            <div class="panel-header"><div><div class="panel-kicker">M2 · 高程建图 <span class="live-tag" :class="{ active: mapPointData.length }"><i></i>{{ mapStateLabel }}</span></div><h2>世界坐标系高程表面</h2></div><div class="scene-meta"><span>坐标系 <b>{{ mapFrame }}</b></span><span>已处理扫描 <b>{{ mapScans }}</b></span></div></div>
             <div class="mapping-stage"><TerrainViewport :points="mapPointData" :frame-id="mapFrame" :connected="mapPointData.length > 0" view-label="地图坐标系高程栅格" map-frame-view /></div>
             <div class="scene-footer"><div class="scene-legend"><span><i class="legend-points"></i> 已观测高程栅格</span><span><i class="legend-ground"></i> 地图网格</span></div><div class="scene-coords">地图坐标系 · <b>{{ mapFrame }}</b></div></div>
           </article>
@@ -330,10 +330,10 @@ onBeforeUnmount(() => {
           <article class="panel pipeline-panel">
             <div class="panel-header"><div><div class="panel-kicker">M1 / M2 数据链路</div><h2>传感器到控制台的数据状态</h2></div><span class="panel-symbol"><Cable :size="17"/></span></div>
             <div class="pipeline-list">
-              <div class="pipeline-row"><span class="pipeline-icon"><Radio :size="15"/></span><div><strong>Gazebo 激光雷达桥接</strong><small>/terranav/lidar/points/points · sensor_msgs/PointCloud2</small></div><b :class="{ good: pointData.length }">{{ pointData.length ? '接收中' : 'WAITING' }}</b></div>
-              <div class="pipeline-row"><span class="pipeline-icon"><Activity :size="15"/></span><div><strong>Gazebo 惯性测量单元桥接</strong><small>/terranav/imu · sensor_msgs/Imu</small></div><b :class="{ good: lastImu !== '—' }">{{ lastImu !== '—' ? 'RECEIVING' : 'WAITING' }}</b></div>
-              <div class="pipeline-row"><span class="pipeline-icon"><Route :size="15"/></span><div><strong>里程计与 TF 坐标变换</strong><small>/terranav/odom · odom → base_link</small></div><b :class="{ good: adapterReady }">{{ adapterReady ? '运行中' : 'WAITING' }}</b></div>
-              <div class="pipeline-row"><span class="pipeline-icon"><Wifi :size="15"/></span><div><strong>浏览器 WebSocket 连接</strong><small>{{ rosUrl }}</small></div><b :class="{ good: connection==='connected' }">{{ connection.toUpperCase() }}</b></div>
+              <div class="pipeline-row"><span class="pipeline-icon"><Radio :size="15"/></span><div><strong>Gazebo 激光雷达桥接</strong><small>/terranav/lidar/points/points · sensor_msgs/PointCloud2</small></div><b :class="{ good: pointData.length }">{{ pointData.length ? '接收中' : '等待数据' }}</b></div>
+              <div class="pipeline-row"><span class="pipeline-icon"><Activity :size="15"/></span><div><strong>Gazebo 惯性测量单元桥接</strong><small>/terranav/imu · sensor_msgs/Imu</small></div><b :class="{ good: lastImu !== '—' }">{{ lastImu !== '—' ? '接收中' : '等待数据' }}</b></div>
+              <div class="pipeline-row"><span class="pipeline-icon"><Route :size="15"/></span><div><strong>里程计与 TF 坐标变换</strong><small>/terranav/odom · odom → base_link</small></div><b :class="{ good: adapterReady }">{{ adapterReady ? '运行中' : '等待中' }}</b></div>
+              <div class="pipeline-row"><span class="pipeline-icon"><Wifi :size="15"/></span><div><strong>浏览器 WebSocket 连接</strong><small>{{ rosUrl }}</small></div><b :class="{ good: connection==='connected' }">{{ ({ connected: '已连接', connecting: '连接中', disconnected: '未连接' }[connection] || '未知') }}</b></div>
             </div>
           </article>
           <article class="panel runtime-panel">
@@ -341,7 +341,7 @@ onBeforeUnmount(() => {
             <div class="runtime-status"><span class="runtime-led" :class="{ ready: adapterReady }"></span><div><strong>{{ adapterStatusLabel }}</strong><small>运动适配器上报的运行状态</small></div></div>
             <div class="runtime-info"><span>最近一次雷达数据</span><b>{{ lastCloud }}</b></div>
             <div class="runtime-info"><span>最近一次 IMU 数据</span><b>{{ lastImu }}</b></div>
-            <div class="runtime-info"><span>软件急停</span><b :class="{ danger: emergencyStop }">{{ emergencyStop ? 'ACTIVE' : '未触发' }}</b></div>
+            <div class="runtime-info"><span>软件急停</span><b :class="{ danger: emergencyStop }">{{ emergencyStop ? '已触发' : '未触发' }}</b></div>
             <p class="runtime-warning"><ShieldCheck :size="14"/> 运动学适配器仅用于验证导航接口，不能用于证明真实机器狗的步态稳定性或上下台阶能力。</p>
           </article>
         </section>
