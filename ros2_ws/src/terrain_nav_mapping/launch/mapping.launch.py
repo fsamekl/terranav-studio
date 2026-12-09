@@ -15,7 +15,6 @@ def generate_launch_description():
         DeclareLaunchArgument("map_height", default_value="30.0"),
         DeclareLaunchArgument("origin_x", default_value="-20.0"),
         DeclareLaunchArgument("origin_y", default_value="-15.0"),
-        DeclareLaunchArgument("map_height", default_value="30.0"),
         Node(
             package="terrain_nav_mapping",
             executable="elevation_mapper",
