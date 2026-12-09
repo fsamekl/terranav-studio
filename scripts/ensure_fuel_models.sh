@@ -10,12 +10,18 @@ case "$SCENE" in
   all) MODELS=(Forklift aws_robomaker_warehouse_ShelfF_01 Pallet_Standard Bookshelf) ;;
   *) echo "Usage: $0 [warehouse|library|all]" >&2; exit 2 ;;
 esac
+
+# Do not use `ign fuel --help` as a feature test: some Ignition CLI
+# versions print the help text but return a non-zero status for this form.
+# Presence of the executable is sufficient; the actual download command
+# below will report authentication, network, or server errors if any.
 FUEL=()
-if command -v ign >/dev/null 2>&1 && ign fuel --help >/dev/null 2>&1; then
+if command -v ign >/dev/null 2>&1; then
   FUEL=(ign fuel)
-elif command -v gz >/dev/null 2>&1 && gz fuel --help >/dev/null 2>&1; then
+elif command -v gz >/dev/null 2>&1; then
   FUEL=(gz fuel)
 fi
+
 find_cached_model() {
   local name="$1" root candidate
   for root in "$HOME/.ignition/fuel" "$HOME/.gz/fuel" "$HOME/.cache/ignition/fuel" "$HOME/.cache/gz/fuel"; do
@@ -25,6 +31,7 @@ find_cached_model() {
   done
   return 1
 }
+
 for model in "${MODELS[@]}"; do
   target="$ASSET_ROOT/$model"
   if [[ -f "$target/model.sdf" ]]; then echo "[Fuel] 已缓存：$model"; continue; fi
@@ -33,7 +40,7 @@ for model in "${MODELS[@]}"; do
     downloaded="$cached"
   else
     if [[ ${#FUEL[@]} -eq 0 ]]; then
-      echo "缺少 $model，且未找到 ign fuel / gz fuel CLI。请安装 Fortress Fuel 工具或手动下载模型。" >&2
+      echo "缺少 $model，系统中未找到 ign 或 gz 命令。请安装与 Gazebo Fortress 匹配的 ignition-tools。" >&2
       exit 1
     fi
     url="https://fuel.gazebosim.org/1.0/OpenRobotics/models/$model"
@@ -42,7 +49,7 @@ for model in "${MODELS[@]}"; do
     downloaded="$(find_cached_model "$model" || true)"
   fi
   if [[ -z "$downloaded" || ! -f "$downloaded/model.sdf" ]]; then
-    echo "下载结束，但未在标准 Fuel 缓存目录找到 $model/model.sdf。" >&2
+    echo "下载命令结束，但未在标准 Fuel 缓存目录找到 $model/model.sdf。请检查 Fuel 输出和缓存目录。" >&2
     exit 1
   fi
   if [[ -e "$target" && ! -L "$target" ]]; then
