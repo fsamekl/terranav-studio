@@ -2,7 +2,7 @@
 
 **3D SLAM · Terrain Understanding · 3D Surface Navigation · Robotics Console**
 
-TerraNav Studio is a modular robotics engineering platform for building, visualizing, testing and evaluating terrain-aware navigation for legged ground robots. The simulator baseline is a replaceable quadruped model in Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress, with warehouse and library sample worlds.
+TerraNav Studio is a modular robotics engineering platform for building, visualizing, testing and evaluating terrain-aware navigation for legged ground robots. The simulator baseline is a replaceable quadruped model in Ubuntu 22.04 + ROS 2 Humble + Gazebo Fortress, with warehouse, library and (pending local acceptance) Urban Circuit 02 sample worlds.
 
 > Current development state: M1.1 and M1.2 have been exercised locally. M1.3–M1.5 passed repository CI; local end-to-end acceptance is tracked in docs/M1_ACCEPTANCE.md. M2 adds an odometry/SLAM-backend-agnostic elevation mapper; true LiDAR-inertial SLAM still requires a hardware/backend acceptance run.
 
@@ -138,3 +138,19 @@ The console is Chinese-first. The Data & Bags item is a reserved roadmap entry; 
 ## Gazebo Fuel assets and rosbag2
 
 The warehouse and library worlds use Gazebo Fuel model references. The launcher downloads missing assets into the local Fuel cache and configures IGN_GAZEBO_RESOURCE_PATH; details: [Fuel assets and rosbag2 workflow](docs/fuel_models_and_bags.md). Use scripts/record_m1_bag.sh and scripts/play_m1_bag.sh for rosbag2 recording and replay.
+
+
+## Codex handoff
+
+Before continuing development with Codex, read [Codex project handoff](docs/CODEX_HANDOFF.md). It records the verified repository state, open PR #7, local acceptance steps, simulation limitations and prioritized next tasks. Repository-wide coding-agent guardrails are in [AGENTS.md](AGENTS.md).
+
+### Urban Circuit 02 (PR #7 — pending local acceptance)
+
+The Urban Circuit 02 integration is currently on the open PR #7 branch, not yet part of the default branch. After checking out that branch, prepare and launch it with:
+
+```bash
+bash scripts/prepare_urban_circuit_02.sh
+./scripts/start_m1_simulation.sh urban_circuit_02
+```
+
+Do not treat the scene as accepted until Gazebo rendering, robot spawn, local Fuel model resolution, ROS topics, TF and console have been checked on the target Fortress machine.
