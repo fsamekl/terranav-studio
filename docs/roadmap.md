@@ -60,6 +60,14 @@
 
 **M1 acceptance:** a single launch starts the simulator, bridges, odometry/motion shim and local rosbridge; the console displays live point cloud, IMU, odometry and connection state. Acceptance is not complete until the local end-to-end run succeeds.
 
+### M1.6 Urban Circuit 02 environment (PR #7; pending local acceptance)
+- [x] Add Fuel world preparation and local model URI rewrite scripts.
+- [x] Add external SDF path support to simulation launch.
+- [ ] Validate local Fuel resource resolution, Fortress rendering, robot spawn pose, ROS bridges, TF and console on the target machine.
+- [ ] Record/replay a rosbag2 session in this world.
+
+**Status:** code is in the open PR #7 branch. Do not mark this scene as runtime-accepted until the local checklist passes.
+
 ## M2 — LiDAR-inertial SLAM and elevation map
 
 - [x] Add a ROS-independent bounded 2.5D elevation accumulator with per-cell point count, mean height, variance/roughness proxy and surface normals.
